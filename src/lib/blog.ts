@@ -72,6 +72,7 @@ import { majorCityBlogPosts } from "./major-city-blog-posts";
 import { seoBatch1BlogPosts } from "./seo-batch1-blog-posts";
 import { seoBatch2BlogPosts } from "./seo-batch2-blog-posts";
 import { seoBatch3BlogPosts } from "./seo-batch3-blog-posts";
+import { withLegacyBlogMedia } from "./legacy-blog-media";
 
 export const baseBlogPosts: BlogPost[] = [
   {
@@ -4134,7 +4135,7 @@ export const baseBlogPosts: BlogPost[] = [
   },
 ];
 
-export const blogPosts: BlogPost[] = [
+const newerBlogPosts: BlogPost[] = [
   // Newest editorial batch first so it leads the blog index.
   ...seoBatch3BlogPosts,
   ...seoBatch2BlogPosts,
@@ -4142,7 +4143,12 @@ export const blogPosts: BlogPost[] = [
   ...majorCityBlogPosts,
   ...locationBlogPosts,
   ...keywordBlogPosts,
-  ...baseBlogPosts,
+];
+
+export const blogPosts: BlogPost[] = [
+  ...newerBlogPosts,
+  // The original posts, with hero images, videos, related reading and sources.
+  ...withLegacyBlogMedia(baseBlogPosts, [...newerBlogPosts, ...baseBlogPosts]),
 ];
 
 export function getBlogPostBySlug(slug: string): BlogPost | undefined {
