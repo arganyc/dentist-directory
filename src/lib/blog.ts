@@ -6,8 +6,11 @@ export type BlogFaq = { question: string; answer: string };
 export type BlogSection = { heading?: string; body: string };
 
 export type BlogVideo = {
-  /** Site-relative path under public/, e.g. "/blog/videos/example.mp4". */
-  src: string;
+  /** Site-relative path under public/, e.g. "/blog/videos/example.mp4".
+   *  Give either `src` (a self-hosted file) or `youtubeId`. */
+  src?: string;
+  /** 11-character YouTube video id, embedded via youtube-nocookie.com. */
+  youtubeId?: string;
   poster?: string;
   /** Shown as an H2 above the player and used as its aria-label. */
   title?: string;
@@ -65,6 +68,7 @@ import { keywordBlogPosts } from "./keyword-blog-posts";
 import { locationBlogPosts } from "./location-blog-posts";
 import { majorCityBlogPosts } from "./major-city-blog-posts";
 import { seoBatch1BlogPosts } from "./seo-batch1-blog-posts";
+import { seoBatch2BlogPosts } from "./seo-batch2-blog-posts";
 
 export const baseBlogPosts: BlogPost[] = [
   {
@@ -443,63 +447,6 @@ export const baseBlogPosts: BlogPost[] = [
       {
         heading: "Final Thoughts",
         body: "Dental implants are the gold standard for tooth replacement when you're a good candidate — they're the closest thing modern dentistry has to regrowing a natural tooth. Dentures are a proven, effective solution when implants aren't feasible or affordable. For many patients, implant-supported dentures thread the needle beautifully. The right answer is personal, and the best path forward starts with an honest conversation with a qualified prosthodontist.",
-      },
-    ],
-  },
-  {
-    slug: "how-to-choose-a-dentist",
-    title: "How to Choose the Right Dentist: 10 Things That Actually Matter",
-    description:
-      "Beyond star ratings and location, here's a practical framework for choosing a dentist you'll stick with for years — and who will actually improve your oral health.",
-    author: "Dr. Sarah Mitchell, DDS",
-    date: "June 20, 2026",
-    readTime: "7 min read",
-    category: "Patient Guides",
-    excerpt:
-      "Most people choose a dentist based on proximity and insurance. That's a start — but here are the factors that actually predict whether you'll have a long, healthy relationship with your dental provider.",
-    content: [
-      {
-        body: "Choosing a dentist is one of the most underappreciated health decisions most people make. The right dentist can detect problems early, build a relationship that spans decades, and make dental care a routine you don't dread. The wrong one costs you money, creates anxiety, and leads to avoidance — which is when real damage happens. Here's what actually matters when evaluating a dental provider.",
-      },
-      {
-        heading: "1. Verify Credentials and Licensing",
-        body: "Every state has a dental licensing board, and every dentist's license — including any disciplinary history — is publicly searchable. This takes two minutes and should be your first step with any new provider. For specialists (orthodontists, oral surgeons, periodontists, endodontists), look for board certification from the relevant specialty board. General dentists with advanced training in specific areas (like cosmetic dentistry or implants) may hold certificates from continuing education programs, which is different from board certification.",
-      },
-      {
-        heading: "2. Confirm In-Network Insurance Status (And Ask Directly)",
-        body: "Dental insurance directories are notoriously out of date. A practice that appears in-network on your insurer's website may have left the network months ago. Call the dental office directly, tell them your specific insurance plan and plan type (PPO, HMO, DHMO), and ask them to confirm in-network status. While you're at it, ask what they estimate your out-of-pocket cost will be for a new patient exam and cleaning.",
-      },
-      {
-        heading: "3. Assess How They Handle New Patients",
-        body: "The way a practice treats you before you ever sit in the chair is revealing. Did someone answer when you called? Were they able to answer your questions, or did they put you on hold three times? What's the wait for a new patient appointment — a few weeks is normal, but three-plus months suggests the practice is too stretched to give you consistent attention. First impressions of front-desk responsiveness reliably predict the overall patient experience.",
-      },
-      {
-        heading: "4. Look for Transparency About Treatment and Cost",
-        body: "A trustworthy dentist presents treatment options clearly, explains the rationale behind each recommendation, and provides written cost estimates before proceeding. Be cautious of any practice that recommends extensive restorative work at your very first visit without referring you for a second opinion on complex cases, or that can't give you a cost estimate until after the procedure. Transparency in communication is a core professional value.",
-      },
-      {
-        heading: "5. Ask About Continuing Education",
-        body: "Dentistry evolves rapidly. Digital imaging, cone beam CT scanning, laser dentistry, and new implant techniques have all changed what's possible in the last decade. Ask your prospective dentist how they stay current. Active membership in the American Dental Association, attendance at continuing education courses, and membership in study clubs are all positive indicators of a dentist who takes professional development seriously.",
-      },
-      {
-        heading: "6. Evaluate the Hygiene and Technology of the Office",
-        body: "Modern practices use digital X-rays (which emit significantly less radiation than traditional film), intraoral cameras that let you see your own teeth on a screen, and electronic health records. Sterilization protocols and instrument tracking should be visible or available on request. An office that uses updated technology isn't just more comfortable — it's better at catching problems early.",
-      },
-      {
-        heading: "7. Consider Continuity of Care",
-        body: "Ask who will primarily treat you. In some group practices, you may see a different dentist each visit — which means your history gets re-explained every time and subtle changes in your mouth can be missed. Ideally, you want a dentist who will get to know your teeth over years. Continuity of care is one of the strongest predictors of good long-term outcomes.",
-      },
-      {
-        heading: "8. Read Reviews Intelligently",
-        body: "Star ratings alone tell you little. Read the text of detailed reviews, especially ones mentioning specific procedures or how the office handled a billing dispute or complaint. Look at how the practice responds to negative reviews — a defensive or dismissive response is a red flag. A thoughtful, professional response to a one-star review tells you the practice takes accountability seriously.",
-      },
-      {
-        heading: "9. Assess How They Handle Dental Anxiety",
-        body: "Approximately 36% of Americans experience dental anxiety, and 12% have extreme fear. If you're one of them, ask prospective dentists directly: How do you support anxious patients? Do you offer nitrous oxide? Can appointments be structured to include more breaks? A dentist who responds with empathy rather than dismissiveness is far more likely to help you stay consistent with care.",
-      },
-      {
-        heading: "10. Trust the First Appointment",
-        body: "Your gut at the end of your first appointment matters. Did the dentist explain what they found, why it mattered, and what your options were? Did they pressure you toward expensive treatment, or did they prioritize preventive care? Did the hygienist seem rushed? Did you leave feeling heard? A dentist you like and trust is a dentist you'll actually go back to — and consistency is the whole game in oral health.",
       },
     ],
   },
@@ -4139,6 +4086,7 @@ export const baseBlogPosts: BlogPost[] = [
 
 export const blogPosts: BlogPost[] = [
   // Newest editorial batch first so it leads the blog index.
+  ...seoBatch2BlogPosts,
   ...seoBatch1BlogPosts,
   ...majorCityBlogPosts,
   ...locationBlogPosts,
