@@ -72,6 +72,7 @@ import { majorCityBlogPosts } from "./major-city-blog-posts";
 import { seoBatch1BlogPosts } from "./seo-batch1-blog-posts";
 import { seoBatch2BlogPosts } from "./seo-batch2-blog-posts";
 import { seoBatch3BlogPosts } from "./seo-batch3-blog-posts";
+import { daily20261215BlogPosts } from "./daily-2026-12-15-blog-posts";
 
 export const baseBlogPosts: BlogPost[] = [
   {
@@ -4136,6 +4137,7 @@ export const baseBlogPosts: BlogPost[] = [
 
 export const blogPosts: BlogPost[] = [
   // Newest editorial batch first so it leads the blog index.
+  ...daily20261215BlogPosts,
   ...seoBatch3BlogPosts,
   ...seoBatch2BlogPosts,
   ...seoBatch1BlogPosts,
