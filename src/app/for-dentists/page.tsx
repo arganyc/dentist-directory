@@ -1,15 +1,20 @@
 import Link from "next/link";
+import { getDirectoryCoverage } from "@/lib/dentists-data";
+import { directoryStats, FALLBACK_COVERAGE } from "@/lib/practice-plans";
+
+// ISR: directory counts change slowly, so regenerate at most once a day.
+export const revalidate = 86400;
 
 export const metadata = {
   title: "For Dentists — Grow Your Practice",
   description:
-    "Reach thousands of patients actively searching for a dentist in your area. List your practice on SmileFinder, capture leads, and grow your patient base.",
+    "Claim your free SmileFinder listing so patients searching for a dentist in your city see accurate practice details.",
 };
 
 const BENEFITS = [
   {
     title: "Reach high-intent patients",
-    body: "Visitors searching SmileFinder are actively looking for a dentist — not casually browsing. They convert into real appointments at industry-leading rates.",
+    body: "Visitors searching SmileFinder are actively looking for a dentist — not casually browsing. A complete, accurate profile helps them decide to call you.",
     icon: (
       <path d="M12 14l9-5-9-5-9 5 9 5zm0 0v7m0 0l5-2.7M12 21l-5-2.7" />
     ),
@@ -26,7 +31,7 @@ const BENEFITS = [
   },
   {
     title: "Verified credentials build trust",
-    body: "Every listed dentist is NPI-verified, which gives patients confidence to call. Trust is the single biggest predictor of patient conversion.",
+    body: "Every listing starts from the federal NPI registry, and claimed profiles are reviewed by our team, which gives patients confidence to call.",
     icon: <path d="M12 2l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6l8-4z M9 12l2 2 4-4" />,
   },
   {
@@ -46,14 +51,17 @@ const BENEFITS = [
   },
 ];
 
-const STATS = [
-  { value: "20+", label: "Verified dentists" },
-  { value: "14", label: "Cities covered" },
-  { value: "4.8★", label: "Avg. listing rating" },
-  { value: "1 day", label: "Verification time" },
-];
+async function loadCoverage() {
+  try {
+    return await getDirectoryCoverage();
+  } catch (err) {
+    console.error("[for-dentists] getDirectoryCoverage failed, using fallback:", err);
+    return FALLBACK_COVERAGE;
+  }
+}
 
-export default function ForDentistsPage() {
+export default async function ForDentistsPage() {
+  const stats = directoryStats(await loadCoverage());
   return (
     <div className="bg-white">
       <section className="relative overflow-hidden bg-gradient-to-br from-blue-700 via-blue-800 to-blue-950 text-white">
@@ -76,8 +84,8 @@ export default function ForDentistsPage() {
                 We help dentists control their online profile and get found by local patients.
               </h1>
               <p className="mt-5 text-lg text-blue-100">
-                SmileFinder connects you with thousands of patients searching for a dentist in your
-                city, every month. Get listed in minutes — start growing today.
+                SmileFinder lists dentists across the US, so patients searching for a dentist in your
+                city can find you. Claim your free listing in minutes and keep it accurate.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link
@@ -114,7 +122,7 @@ export default function ForDentistsPage() {
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              {STATS.map((s) => (
+              {stats.map((s) => (
                 <div
                   key={s.label}
                   className="rounded-2xl bg-white/10 p-6 backdrop-blur ring-1 ring-white/20"
