@@ -66,13 +66,13 @@ export type GoogleBusinessProfileUpgrade = {
   sections: BlogSection[];
 };
 
+import { daily20261215BlogPosts } from "./daily-2026-12-15-blog-posts";
 import { keywordBlogPosts } from "./keyword-blog-posts";
 import { locationBlogPosts } from "./location-blog-posts";
 import { majorCityBlogPosts } from "./major-city-blog-posts";
 import { seoBatch1BlogPosts } from "./seo-batch1-blog-posts";
 import { seoBatch2BlogPosts } from "./seo-batch2-blog-posts";
 import { seoBatch3BlogPosts } from "./seo-batch3-blog-posts";
-import { daily20261215BlogPosts } from "./daily-2026-12-15-blog-posts";
 
 export const baseBlogPosts: BlogPost[] = [
   {
