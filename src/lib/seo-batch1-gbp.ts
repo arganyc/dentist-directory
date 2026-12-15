@@ -86,7 +86,7 @@ export const googleBusinessProfileUpgrade: GoogleBusinessProfileUpgrade = {
     },
     {
       "heading": "Sources",
-      "body": "- [Google Business Profile, guidelines for representing your business](https://support.google.com/business/answer/3038177?sjid=1810213475392246738-NC#zippy=%2Caddress)\n- [Google Business Profile, how local ranking works](https://support.google.com/business/answer/7091?hl=e)\n- [FTC, Consumer Reviews and Testimonials Rule questions and answers](https://www.ftc.gov/business-guidance/resources/consumer-reviews-testimonials-rule-questions-answers)\n- [HHS, business associates guidance](https://www.hhs.gov/hipaa/for-professionals/privacy/guidance/business-associates/index.html)\n- [ADA, Find-a-Dentist member benefit](https://www.ada.org/join-the-ada/member-benefits/find-a-dentist)"
+      "body": "- [Google Business Profile, guidelines for representing your business](https://support.google.com/business/answer/3038177)\n- [Google Business Profile, how local ranking works](https://support.google.com/business/answer/7091?hl=en)\n- [FTC, Consumer Reviews and Testimonials Rule questions and answers](https://www.ftc.gov/business-guidance/resources/consumer-reviews-testimonials-rule-questions-answers)\n- [HHS, business associates guidance](https://www.hhs.gov/hipaa/for-professionals/privacy/guidance/business-associates/index.html)\n- [ADA, Find-a-Dentist member benefit](https://www.ada.org/join-the-ada/member-benefits/find-a-dentist)"
     }
   ]
 };

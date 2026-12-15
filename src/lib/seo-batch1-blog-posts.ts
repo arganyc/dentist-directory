@@ -7,6 +7,7 @@ export const seoBatch1BlogPosts: BlogPost[] = [
   {
     "slug": "verify-dentist-license-npi",
     "title": "How to Verify a Dentist's License and NPI (and What Each Check Cannot Tell You)",
+    "seoTitle": "How to Verify a Dentist's License and NPI",
     "description": "Learn how to verify a dentist license with the state dental board, cross-check an NPI in NPPES, and see what each record can and cannot prove.",
     "author": "UsDentistsDirectory Editorial Team",
     "date": "December 14, 2026",
@@ -87,6 +88,7 @@ export const seoBatch1BlogPosts: BlogPost[] = [
   {
     "slug": "dentist-accepts-insurance-vs-in-network",
     "title": "“We Accept Your Insurance” Is Not the Same as In-Network: What to Ask a Dentist",
+    "seoTitle": "Accepts Your Insurance vs. In-Network: What to Ask",
     "description": "A dentist who accepts your insurance may still be out of network. Learn the cost difference and the exact questions to ask before you book care.",
     "author": "UsDentistsDirectory Editorial Team",
     "date": "December 14, 2026",
@@ -163,6 +165,7 @@ export const seoBatch1BlogPosts: BlogPost[] = [
   {
     "slug": "claim-your-dental-practice-listing",
     "title": "How to Claim Your Dental Practice Listing: What to Check Before and After",
+    "seoTitle": "How to Claim Your Dental Practice Listing",
     "description": "Claim your dental practice listing the right way: audit your name, phone, hours and services first, submit the verified fields, and maintain it after.",
     "author": "UsDentistsDirectory Editorial Team",
     "date": "December 14, 2026",
@@ -228,13 +231,14 @@ export const seoBatch1BlogPosts: BlogPost[] = [
       },
       {
         "heading": "Sources",
-        "body": "- [CMS, NPI booklet](https://www.cms.gov/files/document/icn902603npibookletpdf)\n- [Google Business Profile, guidelines for representing your business](https://support.google.com/business/answer/3038177?sjid=1810213475392246738-NC#zippy=%2Caddress)\n- [Google Business Profile, how local ranking works](https://support.google.com/business/answer/7091?hl=e)\n- [ADA, Find-a-Dentist member benefit](https://www.ada.org/join-the-ada/member-benefits/find-a-dentist)"
+        "body": "- [CMS, NPI booklet](https://www.cms.gov/files/document/icn902603npibookletpdf)\n- [Google Business Profile, guidelines for representing your business](https://support.google.com/business/answer/3038177)\n- [Google Business Profile, how local ranking works](https://support.google.com/business/answer/7091?hl=en)\n- [ADA, Find-a-Dentist member benefit](https://www.ada.org/join-the-ada/member-benefits/find-a-dentist)"
       }
     ]
   },
   {
     "slug": "ai-employees-for-dental-practices",
     "title": "AI Employees for Dental Practices: Which Front-Desk Jobs to Automate, in What Order",
+    "seoTitle": "AI Employees for Dental Practices: What to Automate",
     "description": "Map AI employees for dental practices by job, risk and bottleneck. A vendor-neutral automation sequence with human handoffs, BAA and consent gates.",
     "author": "UsDentistsDirectory Editorial Team",
     "date": "December 14, 2026",
@@ -304,13 +308,14 @@ export const seoBatch1BlogPosts: BlogPost[] = [
       },
       {
         "heading": "Sources",
-        "body": "- [American Dental Association Health Policy Institute, Q4 2025 economic outlook poll (751 responses on top-three 2026 challenges)](https://www.ada.org/-/media/project/ada-organization/ada/ada-org/files/resources/research/hpi/q42025_economic_outlook_dentistry_main.pdf?hash&)\n- [U.S. Department of Health and Human Services, business associates guidance](https://www.hhs.gov/hipaa/for-professionals/privacy/guidance/business-associates/index.html)\n- [Federal Communications Commission, FCC 24-17 (adopted February 2, 2024; released February 8, 2024)](https://docs.fcc.gov/public/attachments/FCC-24-17A1_Rcd.pdf)\n- [American Dental Association, appointment confirmations](https://www.ada.org/resources/practice/practice-management/appointment-confirmations)\n- [Federal Trade Commission, Consumer Reviews and Testimonials Rule questions and answers (rule effective October 21, 2024)](https://www.ftc.gov/business-guidance/resources/consumer-reviews-testimonials-rule-questions-answers)"
+        "body": "- [American Dental Association Health Policy Institute, Q4 2025 economic outlook poll (751 responses on top-three 2026 challenges)](https://www.ada.org/-/media/project/ada-organization/ada/ada-org/files/resources/research/hpi/q42025_economic_outlook_dentistry_main.pdf)\n- [U.S. Department of Health and Human Services, business associates guidance](https://www.hhs.gov/hipaa/for-professionals/privacy/guidance/business-associates/index.html)\n- [Federal Communications Commission, FCC 24-17 (adopted February 2, 2024; released February 8, 2024)](https://docs.fcc.gov/public/attachments/FCC-24-17A1_Rcd.pdf)\n- [American Dental Association, appointment confirmations](https://www.ada.org/resources/practice/practice-management/appointment-confirmations)\n- [Federal Trade Commission, Consumer Reviews and Testimonials Rule questions and answers (rule effective October 21, 2024)](https://www.ftc.gov/business-guidance/resources/consumer-reviews-testimonials-rule-questions-answers)"
       }
     ]
   },
   {
     "slug": "ai-receptionist-for-dental-practices-buyer-guide",
     "title": "AI Receptionist for Dental Practices: A Buyer Guide That Starts With Your Call Logs",
+    "seoTitle": "AI Receptionist for Dental Practices: Buyer Guide",
     "description": "Evaluate an AI receptionist for dental practices from 30 days of call logs: scope, transfers, BAA, consent, demo tests, contract and exit questions.",
     "author": "UsDentistsDirectory Editorial Team",
     "date": "December 14, 2026",
@@ -390,13 +395,14 @@ export const seoBatch1BlogPosts: BlogPost[] = [
       },
       {
         "heading": "Sources",
-        "body": "- [American Dental Association Health Policy Institute, Q4 2025 economic outlook poll (751 responses on top-three 2026 challenges)](https://www.ada.org/-/media/project/ada-organization/ada/ada-org/files/resources/research/hpi/q42025_economic_outlook_dentistry_main.pdf?hash&)\n- [U.S. Department of Health and Human Services, business associates guidance](https://www.hhs.gov/hipaa/for-professionals/privacy/guidance/business-associates/index.html)\n- [Federal Communications Commission, FCC 24-17 (adopted February 2, 2024; released February 8, 2024)](https://docs.fcc.gov/public/attachments/FCC-24-17A1_Rcd.pdf)\n- [American Dental Association, appointment confirmations](https://www.ada.org/resources/practice/practice-management/appointment-confirmations)"
+        "body": "- [American Dental Association Health Policy Institute, Q4 2025 economic outlook poll (751 responses on top-three 2026 challenges)](https://www.ada.org/-/media/project/ada-organization/ada/ada-org/files/resources/research/hpi/q42025_economic_outlook_dentistry_main.pdf)\n- [U.S. Department of Health and Human Services, business associates guidance](https://www.hhs.gov/hipaa/for-professionals/privacy/guidance/business-associates/index.html)\n- [Federal Communications Commission, FCC 24-17 (adopted February 2, 2024; released February 8, 2024)](https://docs.fcc.gov/public/attachments/FCC-24-17A1_Rcd.pdf)\n- [American Dental Association, appointment confirmations](https://www.ada.org/resources/practice/practice-management/appointment-confirmations)"
       }
     ]
   },
   {
     "slug": "reduce-dental-no-shows",
     "title": "How to Reduce Dental No-Shows: Measure First, Then Fix Confirmations and the Waitlist",
+    "seoTitle": "How to Reduce Dental No-Shows",
     "description": "Reduce dental no-shows by defining the rate correctly, building a four-week baseline, asking patients to reply, and working a short-notice waitlist.",
     "author": "UsDentistsDirectory Editorial Team",
     "date": "December 14, 2026",
@@ -472,13 +478,14 @@ export const seoBatch1BlogPosts: BlogPost[] = [
       },
       {
         "heading": "Sources",
-        "body": "- [American Dental Association Health Policy Institute, June 2023 report (week of June 12, 2023)](https://www.ada.org/-/media/project/ada-organization/ada/ada-org/files/resources/research/hpi/jun2023_hpi_economic_outlook_dentistry_report_specialist.pdf?rev=9716b20c72a24316921685e5ee70571c&)\n- [American Dental Association, Appointment Confirmations](https://www.ada.org/resources/practice/practice-management/appointment-confirmations)\n- [U.S. Department of Health and Human Services, Business Associates](https://www.hhs.gov/hipaa/for-professionals/privacy/guidance/business-associates/index.html)\n- [Federal Communications Commission, FCC 24-17](https://docs.fcc.gov/public/attachments/FCC-24-17A1_Rcd.pdf)"
+        "body": "- [American Dental Association Health Policy Institute, June 2023 report (week of June 12, 2023)](https://www.ada.org/-/media/project/ada-organization/ada/ada-org/files/resources/research/hpi/jun2023_hpi_economic_outlook_dentistry_report_specialist.pdf)\n- [American Dental Association, Appointment Confirmations](https://www.ada.org/resources/practice/practice-management/appointment-confirmations)\n- [U.S. Department of Health and Human Services, Business Associates](https://www.hhs.gov/hipaa/for-professionals/privacy/guidance/business-associates/index.html)\n- [Federal Communications Commission, FCC 24-17](https://docs.fcc.gov/public/attachments/FCC-24-17A1_Rcd.pdf)"
       }
     ]
   },
   {
     "slug": "dental-recall-system-reactivation",
     "title": "A Dental Recall System That Fills Hygiene: Due, Overdue, and Reactivation Are Different Jobs",
+    "seoTitle": "Dental Recall System: Due, Overdue and Reactivation",
     "description": "Build a dental recall system with separate due, overdue and reactivation queues, capacity-first outreach, finite contact ladders and completed-visit metrics.",
     "author": "UsDentistsDirectory Editorial Team",
     "date": "December 14, 2026",

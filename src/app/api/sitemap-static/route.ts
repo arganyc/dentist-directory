@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server'
 import { US_STATES, slugify } from '@/lib/dentists'
 
 import { blogPosts } from '@/lib/blog'
+import { blogLastModified } from '@/lib/blog-seo'
 import { dmvLandingPages } from '@/lib/dmv-growth'
 
-const blogSlugs = blogPosts.map((post) => post.slug)
 const SITE_LAST_UPDATED = '2026-06-20'
 const SITEMAP_CACHE_SECONDS = 604800 // 7 days
 
@@ -33,11 +33,11 @@ export async function GET() {
     lastmod: SITE_LAST_UPDATED,
   }))
 
-  const blogUrls = blogSlugs.map((slug) => ({
-    loc: `${base}/blog/${slug}`,
+  const blogUrls = blogPosts.map((post) => ({
+    loc: `${base}/blog/${post.slug}`,
     priority: '0.7',
     changefreq: 'monthly',
-    lastmod: SITE_LAST_UPDATED,
+    lastmod: blogLastModified(post) ?? SITE_LAST_UPDATED,
   }))
 
   const stateUrls = US_STATES.map((state) => ({

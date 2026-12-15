@@ -17,7 +17,7 @@ export const seoBatch2BlogPosts: BlogPost[] = [
     category: "Patient Guides",
     excerpt:
       "Start with practical fit, check the license, then meet the dentist before you commit to treatment. Twelve questions to compare dentists side by side.",
-    image: "/blog/images/preventive-dental-cleaning-checkup-hero.png",
+    image: "/blog/images/preventive-dental-cleaning-checkup-hero.webp",
     imageAlt: "Dentist and dental assistant talking with a patient in a modern treatment room",
     imageCaption: "Treat a first visit as a chance to see whether the dentist explains things clearly.",
     faqs: [
@@ -91,7 +91,7 @@ export const seoBatch2BlogPosts: BlogPost[] = [
     category: "Emergency Care",
     excerpt:
       "Most broken or knocked-out teeth need a dentist, not the ER. Swelling, fever, a possible broken jaw or bleeding that won't stop need the ER.",
-    image: "/blog/images/urgent-dental-care-broken-tooth-hero.png",
+    image: "/blog/images/urgent-dental-care-broken-tooth-hero.webp",
     imageAlt: "Patient holding her cheek in pain at a dental office front desk",
     imageCaption: "For most broken or knocked-out teeth, call a dentist first. Breathing or swallowing trouble means 911.",
     video: {
@@ -170,7 +170,7 @@ export const seoBatch2BlogPosts: BlogPost[] = [
     category: "Patient Guides",
     excerpt:
       "There are 12 recognized dental specialties. Here is what each one treats, and when you might need a specialist instead of a general dentist.",
-    image: "/blog/images/orthodontics-invisalign-braces-hero.png",
+    image: "/blog/images/orthodontics-invisalign-braces-hero.webp",
     imageAlt: "Dental specialist explaining a treatment plan to a teenager and parent",
     imageCaption: "Most people start with a general dentist and are referred to a specialist when they need focused care.",
     faqs: [
@@ -244,6 +244,7 @@ export const seoBatch2BlogPosts: BlogPost[] = [
   {
     slug: "dental-office-missed-calls",
     title: "Missed Calls at Your Dental Office: What They Cost and How to Catch Every New Patient",
+    seoTitle: "Dental Office Missed Calls: Cost and How to Fix It",
     description:
       "The ADA says some practices lose 30 to 50% of first contacts. Learn how to measure your missed calls, estimate what they cost, and cover after-hours calls.",
     author: "UsDentistsDirectory Editorial Team",
@@ -314,6 +315,7 @@ export const seoBatch2BlogPosts: BlogPost[] = [
   {
     slug: "hipaa-ai-dental-practice",
     title: "Using AI in a Dental Practice Safely: HIPAA, BAAs and Your Practice Software",
+    seoTitle: "Using AI in a Dental Practice Safely: HIPAA and BAAs",
     description:
       "Thinking about AI for your dental office? Learn when a vendor needs a BAA, what HIPAA's risk analysis means for AI, and 8 checks before connecting it.",
     author: "UsDentistsDirectory Editorial Team",
