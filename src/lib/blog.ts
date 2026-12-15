@@ -1,21 +1,70 @@
+export type BlogFaq = { question: string; answer: string };
+
+/** One article section. `body` is plain prose or the safe Markdown subset in
+ *  src/lib/blog-content.ts (paragraphs, ##/### headings, lists, checklists,
+ *  tables, blockquotes, links, bold/italic/code). Raw HTML is not rendered. */
+export type BlogSection = { heading?: string; body: string };
+
+export type BlogVideo = {
+  /** Site-relative path under public/, e.g. "/blog/videos/example.mp4". */
+  src: string;
+  poster?: string;
+  /** Shown as an H2 above the player and used as its aria-label. */
+  title?: string;
+  /** Visible caption written for the video. Not a verbatim transcript. */
+  caption?: string;
+};
+
 export type BlogPost = {
   slug: string;
   title: string;
   description: string;
   author: string;
+  /** Display date, e.g. "June 20, 2026" (ISO "2026-06-20" also accepted). */
   date: string;
+  /** Optional last-updated date, same forms as `date`. */
+  updatedDate?: string;
   readTime: string;
   category: string;
   excerpt: string;
   image?: string;
   imageAlt?: string;
-  faqs?: { question: string; answer: string }[];
-  content: { heading?: string; body: string }[];
+  imageCaption?: string;
+  video?: BlogVideo;
+  /** Rendered visibly and as FAQPage JSON-LD, so keep answers plain text. */
+  faqs?: BlogFaq[];
+  content: BlogSection[];
+};
+
+/**
+ * Upgraded copy for the existing /for-dentists/google-business-profile-strategy
+ * page (see src/lib/seo-batch1-gbp.ts). The page keeps its own checklist,
+ * weekly rhythm and claim CTA; these fields supply the hero, article
+ * sections, media and FAQs around them.
+ */
+export type GoogleBusinessProfileUpgrade = {
+  /** Metadata title, without a site-name suffix (the layout adds one). */
+  title: string;
+  /** Visible H1. */
+  heading: string;
+  description: string;
+  /** Hero paragraph; falls back to `description`. */
+  intro?: string;
+  image?: string;
+  imageAlt?: string;
+  imageCaption?: string;
+  video?: BlogVideo;
+  /** Same date forms as BlogPost.date. */
+  updatedDate?: string;
+  /** Rendered visibly and as FAQPage JSON-LD, so keep answers plain text. */
+  faqs: BlogFaq[];
+  sections: BlogSection[];
 };
 
 import { keywordBlogPosts } from "./keyword-blog-posts";
 import { locationBlogPosts } from "./location-blog-posts";
 import { majorCityBlogPosts } from "./major-city-blog-posts";
+import { seoBatch1BlogPosts } from "./seo-batch1-blog-posts";
 
 export const baseBlogPosts: BlogPost[] = [
   {
@@ -4089,6 +4138,8 @@ export const baseBlogPosts: BlogPost[] = [
 ];
 
 export const blogPosts: BlogPost[] = [
+  // Newest editorial batch first so it leads the blog index.
+  ...seoBatch1BlogPosts,
   ...majorCityBlogPosts,
   ...locationBlogPosts,
   ...keywordBlogPosts,
