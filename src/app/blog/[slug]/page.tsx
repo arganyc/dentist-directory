@@ -4,6 +4,16 @@ import { notFound } from "next/navigation";
 import { BlogContent, BlogFaqs, BlogVideoFigure } from "@/components/BlogContent";
 import { blogPosts, getBlogPostBySlug } from "@/lib/blog";
 import { toIsoDate } from "@/lib/blog-content";
+import {
+  BLOG_IMAGE_HEIGHT,
+  BLOG_IMAGE_WIDTH,
+  blogImage,
+  blogJsonLd,
+  blogMetaDescription,
+  blogTitleTag,
+  directoryLinksForPost,
+  relatedBlogPosts,
+} from "@/lib/blog-seo";
 
 export function generateStaticParams() {
   return blogPosts.map((p) => ({ slug: p.slug }));
@@ -13,37 +23,42 @@ export async function generateMetadata(props: PageProps<"/blog/[slug]">) {
   const { slug } = await props.params;
   const post = getBlogPostBySlug(slug);
   if (!post) return { title: "Article not found" };
+  const description = blogMetaDescription(post.description);
+  const socialTitle = post.seoTitle ?? post.title;
+  const image = blogImage(post);
   return {
-    title: post.title,
-    description: post.description,
+    title: blogTitleTag(post),
+    description,
+    authors: [{ name: post.author }],
     alternates: {
       canonical: `/blog/${post.slug}`,
     },
     openGraph: {
-      title: post.title,
-      description: post.description,
+      title: socialTitle,
+      description,
       url: `/blog/${post.slug}`,
       type: "article" as const,
+      siteName: "SmileFinder",
+      locale: "en_US",
       authors: [post.author],
+      section: post.category,
       // Display dates ("June 20, 2026") are not valid Open Graph dates.
       publishedTime: toIsoDate(post.date),
-      modifiedTime: toIsoDate(post.updatedDate),
-      images: post.image
-        ? [
-            {
-              url: post.image,
-              width: 1200,
-              height: 675,
-              alt: post.imageAlt || post.title,
-            },
-          ]
-        : undefined,
+      modifiedTime: toIsoDate(post.updatedDate) ?? toIsoDate(post.date),
+      images: [
+        {
+          url: image,
+          width: BLOG_IMAGE_WIDTH,
+          height: BLOG_IMAGE_HEIGHT,
+          alt: post.image ? post.imageAlt || post.title : "Patient comparing dentist profiles on a tablet using a nationwide dental directory",
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image" as const,
-      title: post.title,
-      description: post.description,
-      images: post.image ? [post.image] : undefined,
+      title: socialTitle,
+      description,
+      images: [image],
     },
   };
 }
@@ -53,46 +68,9 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
   const post = getBlogPostBySlug(slug);
   if (!post) notFound();
 
-  const others = blogPosts.filter((p) => p.slug !== post.slug);
-  const related = [
-    ...others.filter((p) => p.category === post.category),
-    ...others.filter((p) => p.category !== post.category),
-  ].slice(0, 2);
-  const jsonLd = [
-    {
-      "@context": "https://schema.org",
-      "@type": "Article",
-      headline: post.title,
-      description: post.description,
-      image: post.image ? `https://www.usdentistsdirectory.com${post.image}` : undefined,
-      author: {
-        "@type": "Organization",
-        name: post.author,
-      },
-      publisher: {
-        "@type": "Organization",
-        name: "UsDentistsDirectory.com",
-        url: "https://www.usdentistsdirectory.com",
-      },
-      mainEntityOfPage: `https://www.usdentistsdirectory.com/blog/${post.slug}`,
-      datePublished: toIsoDate(post.date),
-      dateModified: toIsoDate(post.updatedDate) ?? toIsoDate(post.date),
-    },
-    post.faqs?.length
-      ? {
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: post.faqs.map((faq) => ({
-            "@type": "Question",
-            name: faq.question,
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: faq.answer,
-            },
-          })),
-        }
-      : null,
-  ].filter(Boolean);
+  const related = relatedBlogPosts(post, blogPosts, 4);
+  const directoryLinks = directoryLinksForPost(post.slug);
+  const jsonLd = blogJsonLd(post);
 
   return (
     <div className="bg-slate-50">
@@ -123,7 +101,12 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
               {post.date}
             </time>
             {post.updatedDate && post.updatedDate !== post.date && (
-              <span className="text-slate-500">Updated {post.updatedDate}</span>
+              <>
+                <span className="text-slate-300">·</span>
+                <time className="text-slate-500" dateTime={toIsoDate(post.updatedDate)}>
+                  Updated {post.updatedDate}
+                </time>
+              </>
             )}
           </div>
           <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
@@ -141,9 +124,10 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
               <Image
                 src={post.image}
                 alt={post.imageAlt || post.title}
-                width={1200}
-                height={675}
-                priority={false}
+                width={BLOG_IMAGE_WIDTH}
+                height={BLOG_IMAGE_HEIGHT}
+                priority
+                sizes="(min-width: 768px) 768px, 100vw"
                 className="h-auto w-full object-cover"
               />
             </div>
@@ -170,6 +154,21 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
 
         {post.faqs && post.faqs.length > 0 && <BlogFaqs faqs={post.faqs} />}
 
+        {directoryLinks.length > 0 && (
+          <nav aria-label="Find a dentist nearby" className="mt-10 rounded-2xl border border-blue-100 bg-white p-6">
+            <h2 className="text-lg font-bold text-slate-900">Find a dentist nearby</h2>
+            <ul className="mt-3 flex flex-wrap gap-3 text-sm">
+              {directoryLinks.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="font-semibold text-blue-700 hover:underline">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
         <div className="mt-12 rounded-2xl bg-blue-600 p-8 text-white">
           <h2 className="text-2xl font-bold">Ready to find your dentist?</h2>
           <p className="mt-2 text-blue-100">
@@ -185,7 +184,7 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
 
         {related.length > 0 && (
           <section className="mt-14">
-            <h2 className="text-xl font-bold text-slate-900">More from the blog</h2>
+            <h2 className="text-xl font-bold text-slate-900">Related articles</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {related.map((p) => (
                 <Link

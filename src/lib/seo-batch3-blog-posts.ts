@@ -9,8 +9,9 @@ export const seoBatch3BlogPosts: BlogPost[] = [
   {
     slug: "does-medicare-cover-dental",
     title: "Does Medicare Cover Dental? What It Pays For and What It Doesn't",
+    seoTitle: "Does Medicare Cover Dental? What It Pays For",
     description:
-      "Original Medicare does not cover routine dental care like cleanings, fillings or dentures. See the exceptions, how Medicare Advantage dental works, and other ways to pay.",
+      "Original Medicare doesn't cover routine dental care like cleanings, fillings or dentures. See the exceptions, Medicare Advantage dental and other ways to pay.",
     author: "UsDentistsDirectory Editorial Team",
     date: "December 15, 2026",
     readTime: "6 min read",
@@ -80,14 +81,14 @@ export const seoBatch3BlogPosts: BlogPost[] = [
     slug: "tooth-abscess-signs-treatment",
     title: "Tooth Abscess: Signs, Treatment and When It's an Emergency",
     description:
-      "A tooth abscess is a pocket of infection that won't go away on its own. Learn the signs, how dentists treat it, and when swelling or fever means going to the ER.",
+      "A tooth abscess is an infection that won't go away on its own. Learn the signs, how dentists treat it, and when swelling or fever means going to the ER.",
     author: "UsDentistsDirectory Editorial Team",
     date: "December 15, 2026",
     readTime: "6 min read",
     category: "Emergency Care",
     excerpt:
       "An abscessed tooth needs a dentist, not just antibiotics. Fever, facial swelling or trouble swallowing means the ER.",
-    image: "/blog/images/urgent-dental-care-broken-tooth-hero.png",
+    image: "/blog/images/urgent-dental-care-broken-tooth-hero.webp",
     imageAlt: "Patient holding her cheek in pain while talking with dental office staff",
     imageCaption: "Throbbing pain, a pimple on the gum or swelling are reasons to call a dentist the same day.",
     faqs: [
@@ -157,7 +158,7 @@ export const seoBatch3BlogPosts: BlogPost[] = [
     category: "Dental Conditions",
     excerpt:
       "A cracked tooth won't heal, but early treatment often saves it. Here's how to spot one and what your dentist may recommend.",
-    image: "/blog/images/dmv-dental-implants-hero.png",
+    image: "/blog/images/dmv-dental-implants-hero.webp",
     imageAlt: "Dentist using a tooth model and a tablet diagram to explain treatment options to a patient",
     imageCaption: "Cracks can be hard to see, so dentists use bite tests, dye, light and X-rays to find them.",
     faqs: [
@@ -219,8 +220,9 @@ export const seoBatch3BlogPosts: BlogPost[] = [
   {
     slug: "hipaa-responding-to-patient-reviews",
     title: "How to Respond to Negative Patient Reviews Without Violating HIPAA",
+    seoTitle: "Responding to Patient Reviews Without Violating HIPAA",
     description:
-      "Dental practices have paid HHS settlements for replying to online reviews with patient details. Learn what not to say, a safe reply template, and a simple review policy.",
+      "Dental practices have paid HHS settlements over review replies that revealed patient details. Learn what not to say, a safe reply and a simple review policy.",
     author: "UsDentistsDirectory Editorial Team",
     date: "December 15, 2026",
     readTime: "6 min read",
@@ -285,6 +287,7 @@ export const seoBatch3BlogPosts: BlogPost[] = [
   {
     slug: "improve-dental-case-acceptance",
     title: "How to Improve Dental Case Acceptance: A Step-by-Step Guide for Practices",
+    seoTitle: "How to Improve Dental Case Acceptance",
     description:
       "Patients say yes when they understand the plan and can see how to pay for it. A practical case acceptance process based on ADA guidance, with a free calculator.",
     author: "UsDentistsDirectory Editorial Team",
@@ -293,7 +296,7 @@ export const seoBatch3BlogPosts: BlogPost[] = [
     category: "Practice Operations",
     excerpt:
       "Explain the plan in plain words, talk money in private, book the next step within a week, and track every unscheduled plan.",
-    image: "/blog/images/northern-virginia-family-dentist-hero.png",
+    image: "/blog/images/northern-virginia-family-dentist-hero.webp",
     imageAlt: "Dentist walking a parent and child through a treatment plan on a tablet",
     imageCaption: "Visuals and plain language help patients understand why treatment matters.",
     faqs: [
