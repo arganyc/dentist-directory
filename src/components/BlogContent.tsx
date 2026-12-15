@@ -194,15 +194,29 @@ export function BlogVideoFigure({ video }: { video: BlogVideo }) {
   return (
     <figure className="mt-8">
       {video.title && <h2 className="mb-3 text-2xl font-bold text-slate-900">{video.title}</h2>}
-      <video
-        controls
-        playsInline
-        preload="metadata"
-        src={video.src}
-        poster={video.poster}
-        aria-label={video.title}
-        className="mx-auto max-h-[32rem] w-full rounded-2xl border border-blue-100 bg-slate-900 shadow-sm"
-      />
+      {video.youtubeId && /^[A-Za-z0-9_-]{11}$/.test(video.youtubeId) ? (
+        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-blue-100 bg-slate-900 shadow-sm">
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}`}
+            title={video.title || "Video"}
+            loading="lazy"
+            allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+            className="absolute inset-0 h-full w-full"
+          />
+        </div>
+      ) : video.src ? (
+        <video
+          controls
+          playsInline
+          preload="metadata"
+          src={video.src}
+          poster={video.poster}
+          aria-label={video.title}
+          className="mx-auto max-h-[32rem] w-full rounded-2xl border border-blue-100 bg-slate-900 shadow-sm"
+        />
+      ) : null}
       {video.caption && (
         <figcaption className="mt-3 text-sm leading-relaxed text-slate-600">
           <BlogContent body={video.caption} />
