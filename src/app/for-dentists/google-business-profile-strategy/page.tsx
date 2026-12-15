@@ -1,11 +1,39 @@
+import Image from "next/image";
 import Link from "next/link";
+import { BlogContent, BlogFaqs, BlogVideoFigure } from "@/components/BlogContent";
+import { toIsoDate } from "@/lib/blog-content";
+import { googleBusinessProfileUpgrade as upgrade } from "@/lib/seo-batch1-gbp";
+
+const PAGE_PATH = "/for-dentists/google-business-profile-strategy";
 
 export const metadata = {
-  title: "Google Business Profile Strategy for Dentists | US Dentists Directory",
-  description:
-    "A practical Google Business Profile checklist for dentists: accurate practice details, services, hours, photos, reviews, and local visibility signals.",
+  title: upgrade.title,
+  description: upgrade.description,
   alternates: {
-    canonical: "/for-dentists/google-business-profile-strategy",
+    canonical: PAGE_PATH,
+  },
+  openGraph: {
+    title: upgrade.title,
+    description: upgrade.description,
+    url: PAGE_PATH,
+    type: "article" as const,
+    modifiedTime: toIsoDate(upgrade.updatedDate),
+    images: upgrade.image
+      ? [
+          {
+            url: upgrade.image,
+            width: 1200,
+            height: 675,
+            alt: upgrade.imageAlt || upgrade.title,
+          },
+        ]
+      : undefined,
+  },
+  twitter: {
+    card: "summary_large_image" as const,
+    title: upgrade.title,
+    description: upgrade.description,
+    images: upgrade.image ? [upgrade.image] : undefined,
   },
 };
 
@@ -71,18 +99,37 @@ const weeklyRhythm = [
 ];
 
 export default function GoogleBusinessProfileStrategyPage() {
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    name: "Google Business Profile Strategy for Dentists",
-    description:
-      "A local visibility checklist for dental practices managing Google Business Profile, reviews, photos, services, and directory listings.",
-    url: "https://www.usdentistsdirectory.com/for-dentists/google-business-profile-strategy",
-    audience: {
-      "@type": "Audience",
-      audienceType: "Dental practice owners and office managers",
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: upgrade.heading,
+      description: upgrade.description,
+      url: `https://www.usdentistsdirectory.com${PAGE_PATH}`,
+      image: upgrade.image
+        ? `https://www.usdentistsdirectory.com${upgrade.image}`
+        : undefined,
+      dateModified: toIsoDate(upgrade.updatedDate),
+      audience: {
+        "@type": "Audience",
+        audienceType: "Dental practice owners and office managers",
+      },
     },
-  };
+    upgrade.faqs.length
+      ? {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: upgrade.faqs.map((faq) => ({
+            "@type": "Question",
+            name: faq.question,
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: faq.answer,
+            },
+          })),
+        }
+      : null,
+  ].filter(Boolean);
 
   return (
     <div className="bg-slate-50">
@@ -108,13 +155,17 @@ export default function GoogleBusinessProfileStrategyPage() {
                 Local visibility checklist
               </p>
               <h1 className="mt-3 max-w-4xl text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
-                Google Business Profile strategy for dentists who want better local discovery.
+                {upgrade.heading}
               </h1>
               <p className="mt-5 max-w-3xl text-lg leading-relaxed text-slate-600">
-                A complete, accurate, and active Google Business Profile helps patients understand
-                who you are, where you are, what you treat, when you are open, and whether your
-                office feels trustworthy before they call.
+                {upgrade.intro ?? upgrade.description}
               </p>
+              {upgrade.updatedDate && (
+                <p className="mt-3 text-sm text-slate-500">
+                  Updated{" "}
+                  <time dateTime={toIsoDate(upgrade.updatedDate)}>{upgrade.updatedDate}</time>
+                </p>
+              )}
             </div>
             <div className="rounded-xl border border-blue-100 bg-blue-50 p-6">
               <h2 className="text-lg font-bold text-slate-900">Pair GBP with your directory listing</h2>
@@ -134,10 +185,47 @@ export default function GoogleBusinessProfileStrategyPage() {
       </section>
 
       <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <article className="mx-auto max-w-3xl">
+          {upgrade.image && (
+            <figure>
+              <div className="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm">
+                <Image
+                  src={upgrade.image}
+                  alt={upgrade.imageAlt || upgrade.title}
+                  width={1200}
+                  height={675}
+                  priority={false}
+                  className="h-auto w-full object-cover"
+                />
+              </div>
+              {upgrade.imageCaption && (
+                <figcaption className="mt-3 text-sm leading-relaxed text-slate-600">
+                  {upgrade.imageCaption}
+                </figcaption>
+              )}
+            </figure>
+          )}
+
+          {upgrade.video && <BlogVideoFigure video={upgrade.video} />}
+
+          <div className="mt-8">
+            {upgrade.sections.map((section, i) => (
+              <div key={i} className="mb-6">
+                {section.heading && (
+                  <h2 className="mb-3 text-2xl font-bold text-slate-900">{section.heading}</h2>
+                )}
+                <BlogContent body={section.body} />
+              </div>
+            ))}
+          </div>
+        </article>
+
+        <section className="mt-14">
+          <h2 className="text-2xl font-bold text-slate-900">Profile checklist at a glance</h2>
+          <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {checklist.map((section) => (
             <div key={section.title} className="rounded-xl border border-blue-100 bg-white p-6 shadow-sm">
-              <h2 className="text-xl font-bold text-slate-900">{section.title}</h2>
+              <h3 className="text-xl font-bold text-slate-900">{section.title}</h3>
               <ul className="mt-4 space-y-3 text-sm leading-relaxed text-slate-600">
                 {section.items.map((item) => (
                   <li key={item} className="flex gap-2">
@@ -148,6 +236,7 @@ export default function GoogleBusinessProfileStrategyPage() {
               </ul>
             </div>
           ))}
+          </div>
         </section>
 
         <section className="mt-12 rounded-xl border border-blue-100 bg-white p-6 shadow-sm">
@@ -206,6 +295,10 @@ export default function GoogleBusinessProfileStrategyPage() {
             </Link>
           </div>
         </section>
+
+        <div className="mx-auto max-w-3xl">
+          <BlogFaqs faqs={upgrade.faqs} />
+        </div>
       </main>
     </div>
   );

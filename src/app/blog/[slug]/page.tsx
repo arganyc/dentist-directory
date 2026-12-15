@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BlogContent, BlogFaqs, BlogVideoFigure } from "@/components/BlogContent";
 import { blogPosts, getBlogPostBySlug } from "@/lib/blog";
+import { toIsoDate } from "@/lib/blog-content";
 
 export function generateStaticParams() {
   return blogPosts.map((p) => ({ slug: p.slug }));
@@ -20,9 +22,12 @@ export async function generateMetadata(props: PageProps<"/blog/[slug]">) {
     openGraph: {
       title: post.title,
       description: post.description,
-      type: "article",
+      url: `/blog/${post.slug}`,
+      type: "article" as const,
       authors: [post.author],
-      publishedTime: post.date,
+      // Display dates ("June 20, 2026") are not valid Open Graph dates.
+      publishedTime: toIsoDate(post.date),
+      modifiedTime: toIsoDate(post.updatedDate),
       images: post.image
         ? [
             {
@@ -34,6 +39,12 @@ export async function generateMetadata(props: PageProps<"/blog/[slug]">) {
           ]
         : undefined,
     },
+    twitter: {
+      card: "summary_large_image" as const,
+      title: post.title,
+      description: post.description,
+      images: post.image ? [post.image] : undefined,
+    },
   };
 }
 
@@ -42,7 +53,11 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
   const post = getBlogPostBySlug(slug);
   if (!post) notFound();
 
-  const related = blogPosts.filter((p) => p.slug !== post.slug).slice(0, 2);
+  const others = blogPosts.filter((p) => p.slug !== post.slug);
+  const related = [
+    ...others.filter((p) => p.category === post.category),
+    ...others.filter((p) => p.category !== post.category),
+  ].slice(0, 2);
   const jsonLd = [
     {
       "@context": "https://schema.org",
@@ -60,7 +75,8 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
         url: "https://www.usdentistsdirectory.com",
       },
       mainEntityOfPage: `https://www.usdentistsdirectory.com/blog/${post.slug}`,
-      datePublished: post.date,
+      datePublished: toIsoDate(post.date),
+      dateModified: toIsoDate(post.updatedDate) ?? toIsoDate(post.date),
     },
     post.faqs?.length
       ? {
@@ -103,7 +119,12 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
             </span>
             <span className="text-slate-500">{post.readTime}</span>
             <span className="text-slate-300">·</span>
-            <span className="text-slate-500">{post.date}</span>
+            <time className="text-slate-500" dateTime={toIsoDate(post.date)}>
+              {post.date}
+            </time>
+            {post.updatedDate && post.updatedDate !== post.date && (
+              <span className="text-slate-500">Updated {post.updatedDate}</span>
+            )}
           </div>
           <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
             {post.title}
@@ -115,17 +136,26 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
         </header>
 
         {post.image && (
-          <div className="mt-8 overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm">
-            <Image
-              src={post.image}
-              alt={post.imageAlt || post.title}
-              width={1200}
-              height={675}
-              priority={false}
-              className="h-auto w-full object-cover"
-            />
-          </div>
+          <figure className="mt-8">
+            <div className="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm">
+              <Image
+                src={post.image}
+                alt={post.imageAlt || post.title}
+                width={1200}
+                height={675}
+                priority={false}
+                className="h-auto w-full object-cover"
+              />
+            </div>
+            {post.imageCaption && (
+              <figcaption className="mt-3 text-sm leading-relaxed text-slate-600">
+                {post.imageCaption}
+              </figcaption>
+            )}
+          </figure>
         )}
+
+        {post.video && <BlogVideoFigure video={post.video} />}
 
         <div className="prose-blog mt-8">
           {post.content.map((section, i) => (
@@ -133,15 +163,17 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
               {section.heading && (
                 <h2 className="mb-3 text-2xl font-bold text-slate-900">{section.heading}</h2>
               )}
-              <p className="text-base leading-relaxed text-slate-700">{section.body}</p>
+              <BlogContent body={section.body} />
             </div>
           ))}
         </div>
 
+        {post.faqs && post.faqs.length > 0 && <BlogFaqs faqs={post.faqs} />}
+
         <div className="mt-12 rounded-2xl bg-blue-600 p-8 text-white">
           <h2 className="text-2xl font-bold">Ready to find your dentist?</h2>
           <p className="mt-2 text-blue-100">
-            Browse our directory of {20}+ verified US dentists by city and specialty.
+            Browse our directory of US dentists by city and specialty.
           </p>
           <Link
             href="/dentists"

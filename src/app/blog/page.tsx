@@ -4,7 +4,7 @@ import { blogPosts } from "@/lib/blog";
 export const metadata = {
   title: "Dental Health Blog",
   description:
-    "Expert-written articles on dental health, treatment options, and finding the right dentist. Evidence-based guidance from licensed practitioners.",
+    "Practical articles on dental health, treatment options, finding the right dentist, and running a dental practice, from the US Dentists Directory editorial team.",
 };
 
 export default function BlogIndex() {
@@ -22,8 +22,8 @@ export default function BlogIndex() {
             Dental Health Blog
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-blue-100">
-            Practical, evidence-based articles written by licensed dentists. Everything from
-            preventive care to navigating treatment decisions.
+            Practical articles from the US Dentists Directory editorial team. Everything from
+            preventive care and treatment decisions to running a dental practice.
           </p>
         </div>
       </div>
