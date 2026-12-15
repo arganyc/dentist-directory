@@ -13,21 +13,13 @@ function pickString(value: string | string[] | undefined): string {
   return value ?? "";
 }
 
-// Deterministic monthly-search synthesis until real search-volume analytics
-// ship. The same city always shows the same number, so the urgency bar is
-// stable across page loads.
-function syntheticMonthlySearches(city: string): number {
-  if (!city) return 2400;
-  let h = 2166136261;
-  const key = city.toLowerCase();
-  for (let i = 0; i < key.length; i++) {
-    h ^= key.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  // Range ~1,200 – 6,200 (round to nearest 50 for a "softer" marketing number)
-  const raw = 1200 + ((h >>> 0) % 5000);
-  return Math.round(raw / 50) * 50;
-}
+// Plain facts about the claim process itself. No made-up search volumes: a
+// dentist who checks a number we show should find it true.
+const CLAIM_FACTS = [
+  "Free to claim",
+  "No credit card needed",
+  "Reviewed within one business day",
+];
 
 const BENEFITS = [
   {
@@ -58,7 +50,6 @@ export default async function ClaimPage(props: PageProps<"/claim">) {
   const sourceRaw = pickString(sp.source).trim();
   const practiceSlug = pickString(sp.practice).trim();
   const city = cityRaw || "your area";
-  const monthlySearches = syntheticMonthlySearches(cityRaw);
   const claimedListing = practiceSlug ? await getDentistBySlug(practiceSlug) : null;
 
   return (
@@ -88,25 +79,26 @@ export default async function ClaimPage(props: PageProps<"/claim">) {
           </p>
         </div>
 
-        <div className="relative border-t border-white/15 bg-amber-400 text-amber-950">
-          <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
-            <svg
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              className="h-5 w-5 shrink-0 text-amber-700"
-              aria-hidden
-            >
-              <path
-                fillRule="evenodd"
-                d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.45 4.39l3.08 3.08a1 1 0 11-1.42 1.42l-3.08-3.08A7 7 0 012 9z"
-                clipRule="evenodd"
-              />
-            </svg>
-            <p className="text-sm font-semibold">
-              <span className="font-extrabold">{monthlySearches.toLocaleString()}</span>{" "}
-              patients searched for dentists in {city} this month.
-            </p>
-          </div>
+        <div className="relative border-t border-white/15 bg-white/10">
+          <ul className="mx-auto flex max-w-4xl flex-wrap gap-x-6 gap-y-2 px-4 py-3 text-sm font-semibold text-blue-50 sm:px-6 lg:px-8">
+            {CLAIM_FACTS.map((fact) => (
+              <li key={fact} className="flex items-center gap-2">
+                <svg
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  className="h-4 w-4 shrink-0 text-emerald-300"
+                  aria-hidden
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M16.7 5.3a1 1 0 010 1.4l-7.4 7.4a1 1 0 01-1.4 0L3.3 9.5A1 1 0 014.7 8.1L8.6 12 15.3 5.3a1 1 0 011.4 0z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                {fact}
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

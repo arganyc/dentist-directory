@@ -1,69 +1,6 @@
 "use client";
 import { useState } from "react";
-
-const tiers = [
-  {
-    name: "Basic",
-    monthlyPrice: "Free",
-    annualPrice: "Free",
-    period: "forever",
-    tagline: "Get found on USDentistsDirectory at no cost.",
-    cta: "Claim Your Listing",
-    monthlyLink: "/claim",
-    annualLink: "/claim",
-    features: [
-      { included: true, text: "Standard directory listing" },
-      { included: true, text: "Practice name, address, phone" },
-      { included: true, text: "Single specialty tag" },
-      { included: true, text: "Appears in city & state search" },
-      { included: false, text: "Featured placement" },
-      { included: false, text: "Lead capture form" },
-      { included: false, text: "Multiple photos" },
-      { included: false, text: "Analytics dashboard" },
-    ],
-  },
-  {
-    name: "Professional",
-    monthlyPrice: "$29",
-    annualPrice: "$279",
-    period: "month",
-    tagline: "Stand out and convert more visitors into patients.",
-    cta: "Start Professional",
-    featured: true,
-    monthlyLink: "https://buy.stripe.com/6oU14meqt6KbelLfqMaZi00",
-    annualLink: "https://buy.stripe.com/8x27sK5TX1pR91r3I4aZi02",
-    features: [
-      { included: true, text: "Everything in Basic" },
-      { included: true, text: "Featured placement in city results" },
-      { included: true, text: "Full bio + education + languages" },
-      { included: true, text: "Up to 5 specialty tags" },
-      { included: true, text: "Patient lead capture form" },
-      { included: true, text: "Office hours & insurance list" },
-      { included: true, text: "Monthly performance email" },
-      { included: false, text: "Top-of-page premium placement" },
-    ],
-  },
-  {
-    name: "Premium Plus",
-    monthlyPrice: "$79",
-    annualPrice: "$759",
-    period: "month",
-    tagline: "Maximum visibility across our entire directory.",
-    cta: "Go Premium Plus",
-    monthlyLink: "https://buy.stripe.com/bJe00i2HL0lN5Pf4M8aZi03",
-    annualLink: "https://buy.stripe.com/3cIbJ0gyBecD5PfdiEaZi04",
-    features: [
-      { included: true, text: "Everything in Professional" },
-      { included: true, text: "Top-of-page premium placement" },
-      { included: true, text: "Homepage spotlight rotation" },
-      { included: true, text: "Photo gallery (up to 12 images)" },
-      { included: true, text: "Real-time analytics dashboard" },
-      { included: true, text: "Priority customer support" },
-      { included: true, text: "Featured in blog & newsletter" },
-      { included: true, text: "Verified Premium badge" },
-    ],
-  },
-];
+import { NOT_INCLUDED_PREFIX, PRACTICE_PLANS as tiers } from "@/lib/practice-plans";
 
 function Check() {
   return (
@@ -154,7 +91,14 @@ export default function PricingPage() {
                 {t.features.map((f) => (
                   <li key={f.text} className="flex items-start gap-3 text-sm">
                     {f.included ? <Check /> : <Dash />}
-                    <span className={f.included ? "text-slate-700" : "text-slate-400"}>{f.text}</span>
+                    {f.included ? (
+                      <span className="text-slate-700">{f.text}</span>
+                    ) : (
+                      <span className="text-slate-400 line-through decoration-slate-300">
+                        <span className="sr-only">{NOT_INCLUDED_PREFIX}</span>
+                        {f.text}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>

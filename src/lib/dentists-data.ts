@@ -15,6 +15,26 @@ export async function getTotalDentistCount(): Promise<number> {
   return rows[0]?.n ?? 0;
 }
 
+// Directory size for marketing pages. The dentist total matches the homepage
+// count. Cities are counted per state, so two towns with the same name count
+// twice; cities and states are limited to the 50 states plus DC (US_STATES)
+// so stray territory codes don't inflate them.
+export async function getDirectoryCoverage(): Promise<{ dentists: number; cities: number; states: number }> {
+  const sql = getSql();
+  const codes = US_STATES.map((s) => s.code);
+  const rows = (await sql.query(
+    `SELECT COUNT(*)::int AS dentists,
+            COUNT(DISTINCT (state_code, lower(city)))
+              FILTER (WHERE city <> '' AND state_code = ANY($1))::int AS cities,
+            COUNT(DISTINCT state_code) FILTER (WHERE state_code = ANY($1))::int AS states
+     FROM dentists
+     WHERE is_test = FALSE`,
+    [codes]
+  )) as { dentists: number; cities: number; states: number }[];
+  const r = rows[0];
+  return { dentists: r?.dentists ?? 0, cities: r?.cities ?? 0, states: r?.states ?? 0 };
+}
+
 export async function getCountsByState(): Promise<{ code: string; name: string; count: number }[]> {
   const sql = getSql();
   const rows = (await sql`SELECT state_code, COUNT(*)::int AS n FROM dentists WHERE is_test = FALSE GROUP BY state_code`) as
