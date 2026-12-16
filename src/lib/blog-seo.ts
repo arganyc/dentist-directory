@@ -177,6 +177,11 @@ const CURATED_RELATED: Record<string, string[]> = {
   "cracked-tooth-symptoms-treatment": ["emergency-dentist-vs-er", "tooth-abscess-signs-treatment", "broken-tooth-repair-near-me", "dental-crowns-complete-guide"],
   "tooth-abscess-signs-treatment": ["emergency-dentist-vs-er", "cracked-tooth-symptoms-treatment", "cost-of-root-canal", "what-is-a-root-canal"],
   "verify-dentist-license-npi": ["how-to-choose-a-dentist", "dentist-accepts-insurance-vs-in-network", "types-of-dentists", "claim-your-dental-practice-listing"],
+  "good-faith-estimate-dental-care": ["affordable-dentist-no-insurance", "dental-insurance-explained", "second-opinion-dental-treatment-plan", "dentist-accepts-insurance-vs-in-network"],
+  "antibiotics-before-dental-work": ["dental-care-for-diabetics", "gum-disease-signs-treatment", "what-is-a-deep-cleaning-dental", "tooth-extraction-what-to-expect"],
+  "smoking-vaping-oral-health": ["gum-disease-signs-treatment", "oral-cancer-early-signs", "bad-breath-causes-and-treatment", "dry-mouth-from-medications"],
+  "how-to-clean-dentures": ["dental-implants-vs-dentures", "implant-supported-dentures", "seniors-dental-care-guide", "does-medicare-cover-dental"],
+  "tooth-erosion-acidic-drinks": ["tooth-sensitivity-complete-guide", "fluoride-in-drinking-water", "what-causes-cavities", "fluoride-treatment-adults"],
   "dentist-accepts-insurance-vs-in-network": ["dental-insurance-explained", "does-medicare-cover-dental", "how-to-choose-a-dentist", "affordable-dentist-no-insurance"],
 };
 
