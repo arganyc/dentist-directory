@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import type { NextRequest } from "next/server";
 import { getSql } from "@/lib/db";
+import { parseClaimUtms } from "@/lib/claim-utm";
 import { generateAccessToken, TOOLS_ACCESS_COOKIE } from "@/lib/toolsAccess";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin@usdentistsdirectory.com";
@@ -181,6 +182,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     return badRequest("Website must start with http:// or https://");
   }
 
+  const utms = parseClaimUtms(obj);
   const campaignNotes = [
     input.source ? `Campaign source: ${input.source}` : "",
     input.campaignCity ? `Campaign city: ${input.campaignCity}` : "",
@@ -207,8 +209,8 @@ export async function POST(req: NextRequest): Promise<Response> {
   const accessToken = generateAccessToken();
   try {
     const rows = (await sql.query(
-      `INSERT INTO claims (name, email, phone, npi, dentist_id, practice_name, address, website, message, access_token, is_test)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
+      `INSERT INTO claims (name, email, phone, npi, dentist_id, practice_name, address, website, message, access_token, is_test, utm_source, utm_medium, utm_campaign, utm_content, utm_term)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id`,
       [
         input.name,
         input.email,
@@ -221,6 +223,11 @@ export async function POST(req: NextRequest): Promise<Response> {
         storedInput.message ?? null,
         accessToken,
         listingIsTest,
+        utms.utm_source,
+        utms.utm_medium,
+        utms.utm_campaign,
+        utms.utm_content,
+        utms.utm_term,
       ]
     )) as { id: number }[];
     claimId = rows[0].id;

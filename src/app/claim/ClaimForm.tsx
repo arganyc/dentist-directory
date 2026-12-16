@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { trackClaimLead, trackClaimStart } from "./ClaimTracking";
 
 type Status = "idle" | "submitting" | "success" | "error";
 
@@ -9,6 +10,7 @@ type Props = {
   campaignSource?: string;
   dentistId?: string;
   listingName?: string;
+  utms?: Record<string, string>;
 };
 
 export default function ClaimForm({
@@ -16,9 +18,17 @@ export default function ClaimForm({
   campaignSource = "",
   dentistId = "",
   listingName = "",
+  utms = {},
 }: Props) {
   const [status, setStatus] = useState<Status>("idle");
   const [errorMessage, setErrorMessage] = useState<string>("");
+  const claimStarted = useRef(false);
+
+  function handleFirstInteraction() {
+    if (claimStarted.current) return;
+    claimStarted.current = true;
+    trackClaimStart();
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -39,6 +49,7 @@ export default function ClaimForm({
       message: fd.get("message") || "",
       campaignCity,
       source: campaignSource,
+      ...utms,
     };
 
     try {
@@ -53,6 +64,7 @@ export default function ClaimForm({
         setStatus("error");
         return;
       }
+      trackClaimLead();
       setStatus("success");
     } catch {
       setErrorMessage("Network error — please try again");
@@ -104,6 +116,8 @@ export default function ClaimForm({
   return (
     <form
       onSubmit={handleSubmit}
+      onFocusCapture={handleFirstInteraction}
+      onInputCapture={handleFirstInteraction}
       className="space-y-5 rounded-2xl border border-blue-100 bg-white p-6 shadow-sm sm:p-8"
     >
       {campaignCity && (
@@ -193,6 +207,14 @@ export default function ClaimForm({
       >
         {status === "submitting" ? "Submitting…" : "Submit Listing"}
       </button>
+      <p className="text-xs leading-5 text-slate-600">
+        Tracking notice: This claim page uses the Meta Pixel to measure ad performance — page
+        views, when the form is first started, and successful submissions. Meta may receive your
+        IP address, browser and device information, cookies, and this page&apos;s address,
+        including campaign tags. We do not send Meta the information you enter in this form.
+        Campaign tags in the page address (UTMs) may be stored with your claim so we can tell
+        which ad brought you here.
+      </p>
     </form>
   );
 }
