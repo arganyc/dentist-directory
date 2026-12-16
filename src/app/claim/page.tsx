@@ -1,5 +1,7 @@
 import Link from "next/link";
 import ClaimForm from "./ClaimForm";
+import ClaimTracking from "./ClaimTracking";
+import { CLAIM_UTM_KEYS } from "@/lib/claim-utm";
 import { getDentistBySlug } from "@/lib/dentists-data";
 
 export const metadata = {
@@ -49,11 +51,13 @@ export default async function ClaimPage(props: PageProps<"/claim">) {
   const cityRaw = pickString(sp.city).trim();
   const sourceRaw = pickString(sp.source).trim();
   const practiceSlug = pickString(sp.practice).trim();
+  const utms = Object.fromEntries(CLAIM_UTM_KEYS.map((key) => [key, pickString(sp[key])]));
   const city = cityRaw || "your area";
   const claimedListing = practiceSlug ? await getDentistBySlug(practiceSlug) : null;
 
   return (
     <div className="bg-slate-50">
+      <ClaimTracking />
       <section className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-blue-700 to-blue-900 text-white">
         <div
           aria-hidden
@@ -108,6 +112,7 @@ export default async function ClaimPage(props: PageProps<"/claim">) {
           campaignSource={sourceRaw}
           dentistId={claimedListing?.id ?? ""}
           listingName={claimedListing?.practiceName || claimedListing?.name || ""}
+          utms={utms}
         />
 
         <aside className="space-y-5">

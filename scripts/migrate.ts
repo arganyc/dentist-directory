@@ -390,6 +390,14 @@ async function main(): Promise<void> {
   await sql`CREATE INDEX IF NOT EXISTS idx_claims_dentistos_user_id ON claims(dentistos_user_id)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_claims_dentistos_practice_id ON claims(dentistos_practice_id)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_claims_is_test ON claims(is_test)`;
+  // Structured, nullable ad attribution. Apply this migration (or the
+  // equivalent ALTER TABLE statements) before deploying claim code that
+  // inserts these columns.
+  await sql`ALTER TABLE claims ADD COLUMN IF NOT EXISTS utm_source TEXT`;
+  await sql`ALTER TABLE claims ADD COLUMN IF NOT EXISTS utm_medium TEXT`;
+  await sql`ALTER TABLE claims ADD COLUMN IF NOT EXISTS utm_campaign TEXT`;
+  await sql`ALTER TABLE claims ADD COLUMN IF NOT EXISTS utm_content TEXT`;
+  await sql`ALTER TABLE claims ADD COLUMN IF NOT EXISTS utm_term TEXT`;
 
   await sql`
     CREATE TABLE IF NOT EXISTS users (
