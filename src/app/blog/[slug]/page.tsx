@@ -14,6 +14,7 @@ import {
   directoryLinksForPost,
   relatedBlogPosts,
 } from "@/lib/blog-seo";
+import { isDentOSPracticeArticle } from "@/lib/dentos-public-page";
 
 export function generateStaticParams() {
   return blogPosts.map((p) => ({ slug: p.slug }));
@@ -169,18 +170,34 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
           </nav>
         )}
 
-        <div className="mt-12 rounded-2xl bg-blue-600 p-8 text-white">
-          <h2 className="text-2xl font-bold">Ready to find your dentist?</h2>
-          <p className="mt-2 text-blue-100">
-            Browse our directory of US dentists by city and specialty.
-          </p>
-          <Link
-            href="/dentists"
-            className="mt-5 inline-block rounded-lg bg-white px-6 py-3 text-sm font-bold text-blue-700 shadow-sm hover:bg-blue-50"
-          >
-            Find a Dentist →
-          </Link>
-        </div>
+        {isDentOSPracticeArticle(post.slug) ? (
+          <div className="mt-12 rounded-2xl bg-blue-600 p-8 text-white">
+            <h2 className="text-2xl font-bold">Run a dental practice?</h2>
+            <p className="mt-2 text-blue-100">
+              Claim your free SmileFinder listing and manage it in DentOS, the practice workspace
+              that comes with it.
+            </p>
+            <Link
+              href="/dentos"
+              className="mt-5 inline-block rounded-lg bg-white px-6 py-3 text-sm font-bold text-blue-700 shadow-sm hover:bg-blue-50"
+            >
+              See how DentOS works →
+            </Link>
+          </div>
+        ) : (
+          <div className="mt-12 rounded-2xl bg-blue-600 p-8 text-white">
+            <h2 className="text-2xl font-bold">Ready to find your dentist?</h2>
+            <p className="mt-2 text-blue-100">
+              Browse our directory of US dentists by city and specialty.
+            </p>
+            <Link
+              href="/dentists"
+              className="mt-5 inline-block rounded-lg bg-white px-6 py-3 text-sm font-bold text-blue-700 shadow-sm hover:bg-blue-50"
+            >
+              Find a Dentist →
+            </Link>
+          </div>
+        )}
 
         {related.length > 0 && (
           <section className="mt-14">
