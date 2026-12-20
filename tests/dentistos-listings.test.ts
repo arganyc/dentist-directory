@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 
 import { createDentistOSListingsPostHandler } from "../src/lib/dentistos-listings-route.ts";
 import {
@@ -41,6 +42,42 @@ test("POST handler publishes a valid DentistOS payload", async () => {
   assert.equal(receivedPayload?.candidate_id, 123);
   assert.equal(receivedPayload?.npi, "1234567890");
   assert.equal(receivedPayload?.slug, "example-dental");
+});
+
+test("successful publishing refreshes only after the database write", async () => {
+  const events: string[] = [];
+  const handler = createDentistOSListingsPostHandler({
+    expectedToken: () => "test-token",
+    upsert: async () => {
+      events.push("saved");
+      return { success: true, external_id: "1234567890", external_url: "/dentists/example-dental", action: "updated" };
+    },
+    afterPublish: (payload) => { events.push(`refresh:${payload.slug}`); },
+  });
+  const response = await handler(request(validPayload(), "test-token"));
+  assert.equal(response.status, 200);
+  assert.deepEqual(events, ["saved", "refresh:example-dental"]);
+});
+
+test("rejected and failed writes never refresh a profile", async () => {
+  let refreshes = 0;
+  const handler = createDentistOSListingsPostHandler({
+    expectedToken: () => "test-token",
+    upsert: async () => { throw new Error("database unavailable"); },
+    afterPublish: () => { refreshes++; },
+  });
+  assert.equal((await handler(request(validPayload(), "wrong-token"))).status, 401);
+  assert.equal((await handler(request({}, "test-token"))).status, 400);
+  assert.equal((await handler(request(validPayload(), "test-token"))).status, 500);
+  assert.equal(refreshes, 0);
+});
+
+test("profile freshness has a short fallback and scoped publishing invalidation", () => {
+  const profile = readFileSync(new URL("../src/app/dentists/[slug]/page.tsx", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../src/app/api/dentistos/listings/route.ts", import.meta.url), "utf8");
+  assert.match(profile, /export const revalidate = 300;/);
+  assert.match(route, /afterPublish:/);
+  assert.match(route, /revalidatePath\(`\/dentists\/\$\{encodeURIComponent\(payload.slug\)\}`\)/);
 });
 
 test("upsert creates a new dentist row keyed by NPI", async () => {
@@ -269,3 +306,4 @@ function fakeSql(options: {
 
   return { sql, insertCalls };
 }
+
