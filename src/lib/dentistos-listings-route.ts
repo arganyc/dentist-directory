@@ -10,6 +10,7 @@ import {
 type DentistOSListingsHandlerDeps = {
   expectedToken: () => string | undefined;
   upsert: (payload: DentistOSPublishPayload) => Promise<DentistOSPublishOutcome>;
+  afterPublish?: (payload: DentistOSPublishPayload) => void | Promise<void>;
 };
 
 export function createDentistOSListingsPostHandler(deps: DentistOSListingsHandlerDeps) {
@@ -28,6 +29,9 @@ export function createDentistOSListingsPostHandler(deps: DentistOSListingsHandle
     try {
       const payload = validateDentistOSPublishPayload(body);
       const result = await deps.upsert(payload);
+      // Only refresh after a successful authenticated and validated write.
+      // A refresh failure returns 500 so the idempotent publisher can retry.
+      await deps.afterPublish?.(payload);
       return json(result, 200);
     } catch (error) {
       if (error instanceof DentistOSPayloadValidationError) {
@@ -64,3 +68,4 @@ function json(body: Record<string, unknown>, status: number): Response {
     },
   });
 }
+
