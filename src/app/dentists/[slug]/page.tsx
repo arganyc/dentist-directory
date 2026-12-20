@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Rating from "@/components/Rating";
+import GoogleReviews from "@/components/GoogleReviews";
+import { GOOGLE_REVIEW_LISTINGS } from "@/lib/google-reviews";
 import { type Dentist } from "@/lib/dentists";
 import { getDentistBySlug } from "@/lib/dentists-data";
 import {
@@ -251,6 +253,7 @@ export default async function DentistProfile(props: PageProps<"/dentists/[slug]"
                 </p>
               )}
             </section>
+            {!d.isTest && Object.hasOwn(GOOGLE_REVIEW_LISTINGS, d.id) && <GoogleReviews dentistId={d.id} />}
             {websiteTestimonials.length > 0 && (
               <section className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-blue-100">
                 <h2 className="text-xl font-bold text-slate-900">From the practice’s website</h2>

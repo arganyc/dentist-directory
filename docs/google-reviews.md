@@ -1,0 +1,15 @@
+# On-demand Google Maps reviews pilot
+
+The Production secret `GOOGLE_PLACES_API_KEY` is read only by `src/app/api/google-reviews/route.ts`. Never use a NEXT_PUBLIC variable, put a key in source, retrieve it into chat, or log provider headers/error payloads. Google Cloud currently has a user-configured GetPlaceRequest daily quota of 5 for this project. This is a request limit, not a dollar budget or a guarantee that the billing account has unused free allowance. Do not raise it without approval.
+
+Only Washington Center for Dentistry (listing 1548412174) is enabled initially. The browser makes one same-origin POST on an explicit button click. Normal page loads/builds never call Google. Each click performs a `places.id`-only Text Search, then one Place Details request including reviews. Details must match the expected practice name, website hostname, street number and ZIP or fail closed. Arbitrary IDs/queries/URLs from clients are not forwarded to Google. There are no automatic retries. Missing key, quota exhaustion and Google failures leave the directory profile usable.
+
+This public pilot has no per-user distributed rate limiter. Google Cloud's project-level daily quota is the hard guard; abusive same-origin requests can exhaust it and make reviews unavailable for the day. Before expanding, add a distributed rate limit, verify billing-account usage and consider a cost-approved quota change. Do not assume an in-process limiter protects all Vercel instances.
+
+Google review content is fetched with `cache: no-store`, responses are private/no-store, and the page holds it only in component state. No database/file writes, persistent browser storage, review-count updates, aggregate rating/schema updates, or website testimonial imports occur. Up to five reviews in Google's relevance order are shown with original text, author attribution, source review URL, date/rating when supplied, author image/profile link when available, and Google Maps attribution. Google content stays visually separate from directory-authored content. General third-party attributions are preserved.
+
+The feature has its own public terms/privacy information at `/google-reviews-info`, linked from the review panel. Broader site legal/privacy policies should be reviewed before expanding this pilot. API usage and display remain subject to Google's current Places policies, attribution rules and applicable terms; this implementation is not a legal compliance certification.
+
+Verification: unit tests use synthetic provider responses and never call Google. After Production deployment (key isn't scoped to Preview), use one deliberate click on the enabled profile to verify matching/reviews. Do not include raw review text or secrets in logs or test artifacts. If it fails, inspect a sanitized error code before retrying: the shared daily quota is only five details requests.
+
+References: https://developers.google.com/maps/documentation/places/web-service/policies and https://developers.google.com/maps/documentation/places/web-service/usage-and-billing
