@@ -56,14 +56,14 @@ function buildJsonLd(d: Dentist): Record<string, unknown> {
   return schema;
 }
 
-// ISR: render each profile once, then serve it from cache and refresh at most
-// once per week. Profile information rarely changes, and this keeps crawlers
-// from creating unnecessary Vercel ISR work.
-export const revalidate = 604800;
+// Keep profiles cached, but check for manual database edits after five minutes.
+// App-mediated publishing also invalidates its specific profile on save.
+// Time-based ISR refreshes on the next visit, not on a background schedule.
+export const revalidate = 300;
 
 // We don't prerender any of the ~64k profiles at build time. With dynamicParams
 // defaulting to true, each profile is generated on its first request and then
-// cached/served as static HTML until the next weekly revalidation. Providing
+// cached/served as static HTML until revalidation. Providing
 // generateStaticParams (even empty) is what opts this dynamic route into the
 // full-route cache instead of rendering on every request.
 export async function generateStaticParams() {
@@ -395,3 +395,4 @@ export default async function DentistProfile(props: PageProps<"/dentists/[slug]"
     </div>
   );
 }
+
