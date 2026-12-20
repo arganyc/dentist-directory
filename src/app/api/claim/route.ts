@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import type { NextRequest } from "next/server";
 import { getSql } from "@/lib/db";
 import { parseClaimUtms } from "@/lib/claim-utm";
+import { claimExtrasNotes } from "@/lib/claim-extras";
 import { generateAccessToken, TOOLS_ACCESS_COOKIE } from "@/lib/toolsAccess";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin@usdentistsdirectory.com";
@@ -187,7 +188,13 @@ export async function POST(req: NextRequest): Promise<Response> {
     input.source ? `Campaign source: ${input.source}` : "",
     input.campaignCity ? `Campaign city: ${input.campaignCity}` : "",
   ].filter(Boolean);
-  const storedMessage = [...campaignNotes, input.message || ""].filter(Boolean).join("\n\n");
+  let extraNotes: string[];
+  try {
+    extraNotes = claimExtrasNotes(obj, input.website);
+  } catch (error) {
+    return badRequest(error instanceof Error ? error.message : "Invalid claim details");
+  }
+  const storedMessage = [...campaignNotes, ...extraNotes, input.message || ""].filter(Boolean).join("\n\n");
   const storedInput = { ...input, message: storedMessage || undefined };
 
   const sql = getSql();
@@ -274,3 +281,4 @@ export async function POST(req: NextRequest): Promise<Response> {
   );
   return res;
 }
+
