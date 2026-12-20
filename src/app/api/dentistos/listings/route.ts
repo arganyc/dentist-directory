@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { createDentistOSListingsPostHandler } from "@/lib/dentistos-listings-route";
 import { upsertDentistOSListing } from "@/lib/dentistos-listings-data";
 import { createDentistOSListingsGetHandler } from "@/lib/dentistos-listings-preflight";
@@ -13,4 +14,8 @@ export const GET = createDentistOSListingsGetHandler({
 export const POST = createDentistOSListingsPostHandler({
   expectedToken,
   upsert: upsertDentistOSListing,
+  afterPublish: (payload) => {
+    revalidatePath(`/dentists/${encodeURIComponent(payload.slug)}`);
+  },
 });
+
