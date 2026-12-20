@@ -47,6 +47,11 @@ export default function ClaimForm({
       address: fd.get("address"),
       website: fd.get("website") || "",
       message: fd.get("message") || "",
+      acceptingNewPatients: fd.get("acceptingNewPatients") === "on",
+      testimonialAuthor: fd.get("testimonialAuthor") || "",
+      testimonialText: fd.get("testimonialText") || "",
+      testimonialSource: fd.get("testimonialSource") || "",
+      testimonialPermission: fd.get("testimonialPermission") === "on",
       campaignCity,
       source: campaignSource,
       ...utms,
@@ -159,6 +164,11 @@ export default function ClaimForm({
 
       <Field label="Practice Name" name="practiceName" placeholder="Smith Family Dental" required />
 
+      <label className="flex items-start gap-2 text-sm text-slate-700">
+        <input type="checkbox" name="acceptingNewPatients" defaultChecked className="mt-1" />
+        <span>Our practice is accepting new patients. Uncheck if not. This preference is reviewed before the public listing is updated.</span>
+      </label>
+
       <Field
         label="Practice Address"
         name="address"
@@ -185,6 +195,20 @@ export default function ClaimForm({
           className="mt-1.5 block w-full rounded-md border border-blue-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
         />
       </div>
+
+      <fieldset className="space-y-4 rounded-md border border-blue-100 p-4">
+        <legend className="px-1 text-sm font-semibold text-slate-800">Website testimonial (optional)</legend>
+        <p className="text-xs text-slate-600">Submit one testimonial you have permission to share. We review it before publication and label it as coming from your website, not as a directory or Google review. Do not include confidential patient information.</p>
+        <Field label="Reviewer display name (as published)" name="testimonialAuthor" placeholder="Use the original public attribution" />
+        <Field label="Original testimonial page on your website" name="testimonialSource" type="url" placeholder="https://yourpractice.com/testimonials" />
+        <label className="block text-sm font-semibold text-slate-800">Original testimonial text
+          <textarea name="testimonialText" rows={4} maxLength={4000} className="mt-1.5 block w-full rounded-md border border-blue-200 px-3 py-2 font-normal" />
+        </label>
+        <label className="flex items-start gap-2 text-xs text-slate-700">
+          <input type="checkbox" name="testimonialPermission" className="mt-1" />
+          <span>I confirm that the practice has the rights and permission necessary for US Dentists Directory to republish this testimonial with its original attribution.</span>
+        </label>
+      </fieldset>
 
       <div className="flex items-start gap-2 rounded-md bg-blue-50 px-3 py-2 ring-1 ring-blue-100">
         <input
@@ -254,3 +278,4 @@ function Field({
     </div>
   );
 }
+

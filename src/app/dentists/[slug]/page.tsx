@@ -11,6 +11,7 @@ import {
   visibleProfileReviews,
 } from "@/lib/dentist-profile-ui";
 import { getReviewsForDentist } from "@/lib/reviews";
+import { getWebsiteTestimonialsForDentist } from "@/lib/website-testimonials-data";
 
 const SITE_URL = "https://usdentistsdirectory.com";
 
@@ -92,6 +93,7 @@ export default async function DentistProfile(props: PageProps<"/dentists/[slug]"
   const d = await getDentistBySlug(slug);
   if (!d) notFound();
   const reviews = visibleProfileReviews(d, getReviewsForDentist(d.id, 4));
+  const websiteTestimonials = d.isTest ? [] : getWebsiteTestimonialsForDentist(d.id);
   const providerIdentity = providerIdentityForDentist(d);
   const showReviewAggregate = hasReviewAggregate(d);
 
@@ -249,6 +251,21 @@ export default async function DentistProfile(props: PageProps<"/dentists/[slug]"
                 </p>
               )}
             </section>
+            {websiteTestimonials.length > 0 && (
+              <section className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-blue-100">
+                <h2 className="text-xl font-bold text-slate-900">From the practice’s website</h2>
+                <p className="mt-2 text-sm text-slate-600">Practice-supplied testimonials, republished with permission. These are separate from reviews submitted to this directory and do not affect its rating.</p>
+                <ul className="mt-4 divide-y divide-blue-50">
+                  {websiteTestimonials.map((testimonial, index) => (
+                    <li key={index} className="space-y-2 py-4">
+                      <blockquote className="whitespace-pre-line text-sm text-slate-700">{testimonial.body}</blockquote>
+                      <p className="text-sm font-semibold text-slate-900">{testimonial.author}{testimonial.date ? ` · ${testimonial.date}` : ""}</p>
+                      <a href={testimonial.sourceUrl} target="_blank" rel="nofollow noopener noreferrer" className="text-sm text-blue-700 underline">View original testimonial</a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
 
           <aside className="space-y-4">
