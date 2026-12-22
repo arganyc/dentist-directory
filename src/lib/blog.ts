@@ -66,6 +66,7 @@ export type GoogleBusinessProfileUpgrade = {
   sections: BlogSection[];
 };
 
+import { daily20261221BlogPosts } from "./daily-2026-12-21-blog-posts";
 import { daily20261220BlogPosts } from "./daily-2026-12-20-blog-posts";
 import { daily20261219BlogPosts } from "./daily-2026-12-19-blog-posts";
 import { daily20261218BlogPosts } from "./daily-2026-12-18-blog-posts";
@@ -4144,6 +4145,7 @@ export const baseBlogPosts: BlogPost[] = [
 
 const newerBlogPosts: BlogPost[] = [
   // Newest editorial batch first so it leads the blog index.
+  ...daily20261221BlogPosts,
   ...daily20261220BlogPosts,
   ...daily20261219BlogPosts,
   ...daily20261218BlogPosts,
