@@ -294,13 +294,7 @@ export default function ClaimForm({
         />
 
         <label className="flex items-start gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            name="acceptingNewPatients"
-            defaultChecked
-            onChange={(e) => setAcceptingNewPatients(e.target.checked)}
-            className="mt-1"
-          />
+          <input type="checkbox" name="acceptingNewPatients" defaultChecked className="mt-1" onChange={(e) => setAcceptingNewPatients(e.target.checked)} />
           <span>Our practice is accepting new patients. Uncheck if not. This preference is reviewed before the public listing is updated.</span>
         </label>
 
