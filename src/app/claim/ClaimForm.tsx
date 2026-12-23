@@ -297,7 +297,7 @@ export default function ClaimForm({
           <input
             type="checkbox"
             name="acceptingNewPatients"
-            checked={acceptingNewPatients}
+            defaultChecked
             onChange={(e) => setAcceptingNewPatients(e.target.checked)}
             className="mt-1"
           />
