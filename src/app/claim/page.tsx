@@ -23,6 +23,15 @@ const CLAIM_FACTS = [
   "Reviewed within one business day",
 ];
 
+// What happens after a claim is submitted, in the order it happens. Matches
+// the automated claim email: free tools arrive right away, and the public
+// listing is verified and updated within one business day.
+const NEXT_STEPS = [
+  "Submit the free claim below — no credit card needed.",
+  "We review and verify your claim within one business day.",
+  "Your listing is updated, we email you a confirmation, and your free practice tools are ready right away.",
+];
+
 const BENEFITS = [
   {
     title: "Show up in local searches",
@@ -54,6 +63,15 @@ export default async function ClaimPage(props: PageProps<"/claim">) {
   const utms = Object.fromEntries(CLAIM_UTM_KEYS.map((key) => [key, pickString(sp[key])]));
   const city = cityRaw || "your area";
   const claimedListing = practiceSlug ? await getDentistBySlug(practiceSlug) : null;
+  const listingAddress = claimedListing
+    ? [
+        claimedListing.address.street,
+        claimedListing.address.city,
+        [claimedListing.address.stateCode, claimedListing.address.zip].filter(Boolean).join(" "),
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : "";
 
   return (
     <div className="bg-slate-50">
@@ -107,13 +125,32 @@ export default async function ClaimPage(props: PageProps<"/claim">) {
       </section>
 
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_320px] lg:px-8">
-        <ClaimForm
-          campaignCity={cityRaw}
-          campaignSource={sourceRaw}
-          dentistId={claimedListing?.id ?? ""}
-          listingName={claimedListing?.practiceName || claimedListing?.name || ""}
-          utms={utms}
-        />
+        <div className="space-y-6">
+          <div className="rounded-2xl border border-blue-100 bg-white p-6 shadow-sm sm:p-8">
+            <h2 className="text-base font-bold text-slate-900">What happens next</h2>
+            <ol className="mt-4 space-y-3">
+              {NEXT_STEPS.map((step, i) => (
+                <li key={step} className="flex gap-3 text-sm text-slate-700">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
+                    {i + 1}
+                  </span>
+                  <span className="pt-0.5">{step}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <ClaimForm
+            campaignCity={cityRaw}
+            campaignSource={sourceRaw}
+            dentistId={claimedListing?.id ?? ""}
+            listingName={claimedListing?.practiceName || claimedListing?.name || ""}
+            listingPracticeName={claimedListing?.practiceName || claimedListing?.name || ""}
+            listingAddress={listingAddress}
+            listingNpi={claimedListing?.id ?? ""}
+            utms={utms}
+          />
+        </div>
 
         <aside className="space-y-5">
           <div className="rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
