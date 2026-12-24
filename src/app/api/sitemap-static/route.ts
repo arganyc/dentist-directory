@@ -5,8 +5,9 @@ import { blogPosts } from '@/lib/blog'
 import { blogLastModified } from '@/lib/blog-seo'
 import { dmvLandingPages } from '@/lib/dmv-growth'
 
-const SITE_LAST_UPDATED = '2026-06-20'
-const SITEMAP_CACHE_SECONDS = 604800 // 7 days
+import { SITE_LAST_UPDATED } from '@/lib/site-dates'
+
+const SITEMAP_CACHE_SECONDS = 3600 // 1 hour (WP-1: shortened from 7 days)
 
 export async function GET() {
   const base = 'https://www.usdentistsdirectory.com'

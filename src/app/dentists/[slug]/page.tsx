@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import Rating from "@/components/Rating";
 import GoogleReviews from "@/components/GoogleReviews";
 import { GOOGLE_REVIEW_LISTINGS } from "@/lib/google-reviews";
-import { type Dentist } from "@/lib/dentists";
-import { getDentistBySlug } from "@/lib/dentists-data";
+import { stateNameByCode, type Dentist } from "@/lib/dentists";
+import { getDentistBySlug, searchDentists } from "@/lib/dentists-data";
+import { cityPagePath, profileBreadcrumbJsonLd, statePagePath } from "@/lib/city-seo";
 import {
   hasReviewAggregate,
   profileAboutText,
@@ -15,7 +16,7 @@ import {
 import { getReviewsForDentist } from "@/lib/reviews";
 import { getWebsiteTestimonialsForDentist } from "@/lib/website-testimonials-data";
 
-const SITE_URL = "https://usdentistsdirectory.com";
+const SITE_URL = "https://www.usdentistsdirectory.com";
 
 function buildJsonLd(d: Dentist): Record<string, unknown> {
   const schema: Record<string, unknown> = {
@@ -109,6 +110,27 @@ export default async function DentistProfile(props: PageProps<"/dentists/[slug]"
     .toUpperCase();
 
   const jsonLd = d.isTest ? null : buildJsonLd(d);
+  const breadcrumbJsonLd = d.isTest ? null : profileBreadcrumbJsonLd(d);
+  const statePath = d.address.stateCode ? statePagePath(d.address.stateCode) : null;
+  const cityPath =
+    d.address.city && d.address.stateCode ? cityPagePath(d.address.stateCode, d.address.city) : null;
+  const stateName = d.address.stateCode ? stateNameByCode(d.address.stateCode) : "";
+
+  // "More dentists in [City]" module: sibling profiles from the same city,
+  // linking back up to the city hub so profiles reinforce the city layer.
+  const siblings =
+    !d.isTest && cityPath
+      ? (
+          await searchDentists({
+            state: d.address.stateCode,
+            city: d.address.city,
+            page: 1,
+            perPage: 9,
+          })
+        ).results
+          .filter((s) => s.slug !== d.slug)
+          .slice(0, 8)
+      : [];
 
   return (
     <div className="bg-slate-50">
@@ -120,6 +142,12 @@ export default async function DentistProfile(props: PageProps<"/dentists/[slug]"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
         />
       )}
+      {breadcrumbJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }}
+        />
+      )}
       <div className="bg-gradient-to-br from-blue-600 to-blue-800 pb-16 pt-10 text-white">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <nav className="text-sm text-blue-100">
@@ -127,10 +155,25 @@ export default async function DentistProfile(props: PageProps<"/dentists/[slug]"
               Home
             </Link>{" "}
             /{" "}
-            <Link href="/dentists" className="hover:text-white">
-              Dentists
-            </Link>{" "}
-            / <span className="text-white">{d.name}</span>
+            {statePath && cityPath ? (
+              <>
+                <Link href={statePath} className="hover:text-white">
+                  Dentists in {stateName}
+                </Link>{" "}
+                /{" "}
+                <Link href={cityPath} className="hover:text-white">
+                  Dentists in {d.address.city}, {d.address.stateCode}
+                </Link>{" "}
+                / <span className="text-white">{d.name}</span>
+              </>
+            ) : (
+              <>
+                <Link href="/dentists" className="hover:text-white">
+                  Dentists
+                </Link>{" "}
+                / <span className="text-white">{d.name}</span>
+              </>
+            )}
           </nav>
           {d.isTest && (
             <div className="mt-6 rounded-lg border border-amber-200 bg-amber-100 px-4 py-3 text-sm font-semibold text-amber-950">
@@ -402,6 +445,36 @@ export default async function DentistProfile(props: PageProps<"/dentists/[slug]"
             )}
           </aside>
         </div>
+
+        {cityPath && siblings.length > 0 && (
+          <section className="mt-10 rounded-xl bg-white p-6 shadow-sm ring-1 ring-blue-100">
+            <h2 className="text-xl font-bold text-slate-900">
+              More dentists in {d.address.city}, {d.address.stateCode}
+            </h2>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {siblings.map((s) => (
+                <li key={s.id}>
+                  <Link
+                    href={`/dentists/${s.slug}`}
+                    className="block rounded-lg bg-slate-50 px-4 py-3 transition hover:bg-blue-50"
+                  >
+                    <span className="font-semibold text-slate-900">
+                      {s.name}
+                      {s.credentials ? `, ${s.credentials}` : ""}
+                    </span>
+                    <span className="block text-sm text-slate-600">{s.specialty}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Link
+              href={cityPath}
+              className="mt-5 inline-block text-sm font-semibold text-blue-700 hover:text-blue-800"
+            >
+              View all dentists in {d.address.city}, {d.address.stateCode} →
+            </Link>
+          </section>
+        )}
 
         <div className="mt-10">
           <Link
