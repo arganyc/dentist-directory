@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
+import { SITE_LAST_UPDATED } from '@/lib/site-dates'
 
-const SITE_LAST_UPDATED = '2026-06-20'
-const SITEMAP_CACHE_SECONDS = 604800 // 7 days
+const SITEMAP_CACHE_SECONDS = 3600 // 1 hour (WP-1: shortened from 7 days)
 
 export async function GET() {
   const base = 'https://www.usdentistsdirectory.com'
@@ -9,6 +9,10 @@ export async function GET() {
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <sitemap>
     <loc>${base}/sitemap-static.xml</loc>
+    <lastmod>${SITE_LAST_UPDATED}</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>${base}/sitemap-cities.xml</loc>
     <lastmod>${SITE_LAST_UPDATED}</lastmod>
   </sitemap>
   <sitemap>
