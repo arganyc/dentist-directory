@@ -114,7 +114,8 @@ test("FAQs are 4-5, data-only, and never invent prices, services or availability
   assert.match(faqs[0].answer, /lists 21 orthodontists in Chicago, IL, out of 1,040/);
   assert.match(faqs[1].answer, /9 of the 21 orthodontists/);
   assert.match(faqs[3].answer, /Example Orthodontics/);
-  assert.match(faqs[4].question, /claim my listing/);
+  assert.match(faqs[2].question, /How do I choose an orthodontist in Chicago\?/);
+  assert.match(faqs[4].question, /I am an orthodontist in Chicago\. How do I claim my listing\?/);
   const allText = faqs.map((f) => `${f.question} ${f.answer}`).join(" ");
   for (const banned of ["$", "cost", "price", "insurance", "emergency", "same-day", "guarantee"]) {
     assert.ok(!allText.toLowerCase().includes(banned), `FAQ text must not mention "${banned}"`);
@@ -131,6 +132,7 @@ test("FAQs drop to 4 without a top-rated listing and state the zero-accepting ca
   });
   assert.equal(faqs.length, 4);
   assert.match(faqs[1].answer, /None of the pediatric dentists listed in Dallas/);
+  assert.match(faqs[2].question, /How do I choose a pediatric dentist in Dallas\?/);
 });
 
 test("meta description stays within the site's 160-character convention", () => {
