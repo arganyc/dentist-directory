@@ -4,8 +4,14 @@ import Rating from "@/components/Rating";
 import GoogleReviews from "@/components/GoogleReviews";
 import { GOOGLE_REVIEW_LISTINGS } from "@/lib/google-reviews";
 import { stateNameByCode, type Dentist } from "@/lib/dentists";
-import { getDentistBySlug, searchDentists } from "@/lib/dentists-data";
-import { cityPagePath, profileBreadcrumbJsonLd, statePagePath } from "@/lib/city-seo";
+import { getDentistBySlug, getProfileLocalContext, searchDentists } from "@/lib/dentists-data";
+import { cityFaqJsonLd, cityPagePath, profileBreadcrumbJsonLd, statePagePath } from "@/lib/city-seo";
+import {
+  isPilotProfileState,
+  pilotProfileCity,
+  profileFaqs,
+  profileLocalContextLines,
+} from "@/lib/profile-enrichment";
 import {
   hasReviewAggregate,
   profileAboutText,
@@ -137,6 +143,24 @@ export default async function DentistProfile(props: PageProps<"/dentists/[slug]"
           .slice(0, 8)
       : [];
 
+  // WP-3 profile enrichment (pilot metros only: Washington DC, Houston,
+  // Chicago). Data-derived local context + FAQs, built solely from the
+  // listing's own fields and real directory counts — see
+  // @/lib/profile-enrichment. The state pre-gate keeps every other
+  // profile on exactly its previous rendering and query load; claimed
+  // profiles in the pilot metros get the same additive sections.
+  const localContext =
+    !d.isTest && isPilotProfileState(d.address.stateCode)
+      ? await getProfileLocalContext(d)
+      : null;
+  const enrichment =
+    localContext && pilotProfileCity(d.address.stateCode, localContext.canonicalCitySlug)
+      ? localContext
+      : null;
+  const enrichmentLines = enrichment ? profileLocalContextLines(d, enrichment) : [];
+  const faqs = enrichment ? profileFaqs(d, enrichment) : [];
+  const faqJsonLd = !d.isTest && faqs.length > 0 ? cityFaqJsonLd(faqs) : null;
+
   return (
     <div className="bg-slate-50">
       {jsonLd && (
@@ -151,6 +175,12 @@ export default async function DentistProfile(props: PageProps<"/dentists/[slug]"
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }}
+        />
+      )}
+      {faqJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c") }}
         />
       )}
       <div className="bg-gradient-to-br from-blue-600 to-blue-800 pb-16 pt-10 text-white">
@@ -267,6 +297,38 @@ export default async function DentistProfile(props: PageProps<"/dentists/[slug]"
               </div>
             </section>
 
+            {enrichment && enrichmentLines.length > 0 && (
+              <section className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-blue-100">
+                <h2 className="text-xl font-bold text-slate-900">
+                  About this listing in {enrichment.canonicalCity}, {d.address.stateCode}
+                </h2>
+                {enrichmentLines.map((line, i) => (
+                  <p key={i} className="mt-3 leading-relaxed text-slate-700">
+                    {line}
+                  </p>
+                ))}
+                {enrichment.otherCities.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-sm font-semibold text-slate-900">
+                      Dentists in other {stateName} cities
+                    </p>
+                    <ul className="mt-2 flex flex-wrap gap-2">
+                      {enrichment.otherCities.map((c) => (
+                        <li key={c.name}>
+                          <Link
+                            href={cityPagePath(d.address.stateCode, c.name)}
+                            className="inline-block rounded-full bg-slate-50 px-3 py-1.5 text-sm text-blue-700 ring-1 ring-blue-100 transition hover:bg-blue-50"
+                          >
+                            {c.name} ({c.total.toLocaleString()})
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </section>
+            )}
+
             <section className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-blue-100">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-bold text-slate-900">
@@ -315,6 +377,21 @@ export default async function DentistProfile(props: PageProps<"/dentists/[slug]"
                     </li>
                   ))}
                 </ul>
+              </section>
+            )}
+            {enrichment && faqs.length > 0 && (
+              <section className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-blue-100">
+                <h2 className="text-xl font-bold text-slate-900">
+                  Frequently asked questions
+                </h2>
+                <dl className="mt-4 space-y-5">
+                  {faqs.map((faq) => (
+                    <div key={faq.question}>
+                      <dt className="font-semibold text-slate-900">{faq.question}</dt>
+                      <dd className="mt-1 leading-relaxed text-slate-700">{faq.answer}</dd>
+                    </div>
+                  ))}
+                </dl>
               </section>
             )}
           </div>
@@ -468,6 +545,14 @@ export default async function DentistProfile(props: PageProps<"/dentists/[slug]"
                       {s.credentials ? `, ${s.credentials}` : ""}
                     </span>
                     <span className="block text-sm text-slate-600">{s.specialty}</span>
+                    {enrichment && s.practiceName && s.practiceName !== s.name && (
+                      <span className="block text-sm text-slate-600">{s.practiceName}</span>
+                    )}
+                    {enrichment && s.acceptingNewPatients && (
+                      <span className="block text-sm font-medium text-emerald-700">
+                        Accepting new patients
+                      </span>
+                    )}
                   </Link>
                 </li>
               ))}
@@ -478,6 +563,41 @@ export default async function DentistProfile(props: PageProps<"/dentists/[slug]"
             >
               View all dentists in {d.address.city}, {d.address.stateCode} →
             </Link>
+          </section>
+        )}
+
+        {enrichment && enrichment.sameSpecialtyElsewhere.length > 0 && (
+          <section className="mt-6 rounded-xl bg-white p-6 shadow-sm ring-1 ring-blue-100">
+            <h2 className="text-xl font-bold text-slate-900">
+              More {d.specialty} dentists in {stateName}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              {d.specialty} listings elsewhere in {stateName}, outside{" "}
+              {enrichment.canonicalCity}:
+            </p>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {enrichment.sameSpecialtyElsewhere.map((s) => (
+                <li key={s.id}>
+                  <Link
+                    href={`/dentists/${s.slug}`}
+                    className="block rounded-lg bg-slate-50 px-4 py-3 transition hover:bg-blue-50"
+                  >
+                    <span className="font-semibold text-slate-900">
+                      {s.name}
+                      {s.credentials ? `, ${s.credentials}` : ""}
+                    </span>
+                    <span className="block text-sm text-slate-600">
+                      {s.address.city}, {s.address.stateCode}
+                    </span>
+                    {s.acceptingNewPatients && (
+                      <span className="block text-sm font-medium text-emerald-700">
+                        Accepting new patients
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 

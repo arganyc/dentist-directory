@@ -1,7 +1,8 @@
 import "server-only";
-import { normalizeDentistSearchQuery, type Dentist, US_STATES } from "./dentists";
+import { normalizeDentistSearchQuery, slugify, type Dentist, US_STATES } from "./dentists";
 import {
   cityMergeKey,
+  findCityBySlug,
   groupCityRows,
   type CanonicalCity,
   type CityRow,
@@ -216,6 +217,79 @@ export async function searchDentists(opts: SearchOpts): Promise<SearchResult> {
     page,
     perPage,
     totalPages,
+  };
+}
+
+/**
+ * WP-3: local dataset context for one profile — the counts and nearby
+ * alternatives the profile-enrichment sections render from. Every value
+ * is computed from the dentists table at render time (profiles are
+ * ISR-cached); nothing is estimated. Returns null when the profile's
+ * city cannot be resolved to a canonical (WP-2) city.
+ */
+export type ProfileLocalContextData = {
+  canonicalCity: string;
+  canonicalCitySlug: string;
+  cityTotal: number;
+  specialtyTotal: number;
+  otherCities: { name: string; total: number }[];
+  /** Same-specialty listings in the state but outside this city. */
+  sameSpecialtyElsewhere: Dentist[];
+};
+
+export async function getProfileLocalContext(d: Dentist): Promise<ProfileLocalContextData | null> {
+  const stateCode = d.address.stateCode?.toUpperCase();
+  if (!stateCode || !d.address.city) return null;
+
+  const cities = await getCanonicalCitiesForState(stateCode);
+  const canonical = findCityBySlug(stateCode, cities, slugify(d.address.city));
+  if (!canonical) return null;
+
+  const citySearch = await searchDentists({
+    state: stateCode,
+    city: canonical.displayName,
+    page: 1,
+    perPage: 1,
+  });
+  const specialtySearch = await searchDentists({
+    state: stateCode,
+    city: canonical.displayName,
+    specialty: d.specialty,
+    page: 1,
+    perPage: 1,
+  });
+
+  const otherCities = cities
+    .filter((c) => c.mergeKey !== canonical.mergeKey)
+    .sort((a, b) => b.total - a.total || a.displayName.localeCompare(b.displayName))
+    .slice(0, 6)
+    .map((c) => ({ name: c.displayName, total: c.total }));
+
+  // Same specialty elsewhere in the state: one bounded page of results,
+  // filtered to listings outside this canonical city. Ordering follows
+  // searchDentists (by id), the same order the city modules use.
+  const stateSpecialty = await searchDentists({
+    state: stateCode,
+    specialty: d.specialty,
+    page: 1,
+    perPage: 100,
+  });
+  const sameSpecialtyElsewhere = stateSpecialty.results
+    .filter(
+      (s) =>
+        s.slug !== d.slug &&
+        !!s.address.city &&
+        cityMergeKey(stateCode, s.address.city) !== canonical.mergeKey
+    )
+    .slice(0, 6);
+
+  return {
+    canonicalCity: canonical.displayName,
+    canonicalCitySlug: canonical.canonicalSlug,
+    cityTotal: citySearch.total,
+    specialtyTotal: specialtySearch.total,
+    otherCities,
+    sameSpecialtyElsewhere,
   };
 }
 
