@@ -104,6 +104,94 @@ export async function getCanonicalCityCounts(): Promise<{ stateCode: string; cit
   return out;
 }
 
+/**
+ * WP-4: listing counts per (canonical city, specialty) across the whole
+ * directory, from one GROUP BY over the dentists table. Raw city rows
+ * are grouped with the same WP-2 normaliser as the city counts, so a
+ * specialty count is the merged canonical-city count. Used by the
+ * specialty x city pages (sibling links), the city hubs (specialty
+ * links) and sitemap-cities (which combos clear the depth gate).
+ */
+export type SpecialtyCityCount = {
+  stateCode: string;
+  city: CanonicalCity;
+  specialty: string;
+  total: number;
+};
+
+export async function getCanonicalSpecialtyCounts(): Promise<SpecialtyCityCount[]> {
+  const sql = getSql();
+  const rows = (await sql`
+    SELECT state_code, city, specialty, COUNT(*)::int AS total
+    FROM dentists
+    WHERE is_test = FALSE AND city <> '' AND specialty <> ''
+    GROUP BY state_code, city, specialty
+  `) as { state_code: string; city: string; specialty: string; total: number }[];
+  const buckets = new Map<string, { stateCode: string; specialty: string; rows: CityRow[] }>();
+  for (const row of rows) {
+    const key = `${row.state_code}::${row.specialty}`;
+    let bucket = buckets.get(key);
+    if (!bucket) {
+      bucket = { stateCode: row.state_code, specialty: row.specialty, rows: [] };
+      buckets.set(key, bucket);
+    }
+    bucket.rows.push({ city: row.city, total: row.total });
+  }
+  const out: SpecialtyCityCount[] = [];
+  for (const bucket of buckets.values()) {
+    for (const city of groupCityRows(bucket.stateCode, bucket.rows)) {
+      out.push({ stateCode: bucket.stateCode, city, specialty: bucket.specialty, total: city.total });
+    }
+  }
+  return out;
+}
+
+/**
+ * WP-4: the facts a specialty x city page prints about its own list —
+ * how many of the listings are marked accepting new patients, and the
+ * highest stored rating in the set (ratings are the directory's real
+ * imported values; the top row is reported as stored, never adjusted).
+ * City matching uses the same canonical variant expansion as
+ * searchDentists.
+ */
+export type SpecialtyCityStatsData = {
+  acceptingCount: number;
+  topRated: Dentist | null;
+};
+
+export async function getSpecialtyCityStats(
+  stateCode: string,
+  city: string,
+  specialty: string
+): Promise<SpecialtyCityStatsData> {
+  const conditions: string[] = ["is_test = FALSE", "state_code = $1", "specialty = $2"];
+  const params: (string | boolean)[] = [stateCode.toUpperCase(), specialty];
+  let idx = 3;
+  const variants = await getCityVariants(stateCode, city);
+  if (variants && variants.length > 0) {
+    const placeholders = variants.map(() => `$${idx++}`).join(", ");
+    conditions.push(`LOWER(city) IN (${placeholders})`);
+    params.push(...variants.map((v) => v.toLowerCase()));
+  } else {
+    conditions.push(`LOWER(city) = $${idx++}`);
+    params.push(city.toLowerCase());
+  }
+  const where = `WHERE ${conditions.join(" AND ")}`;
+  const sql = getSql();
+  const countRows = (await sql.query(
+    `SELECT COUNT(*) FILTER (WHERE accepting_new_patients)::int AS accepting FROM dentists ${where}`,
+    params
+  )) as { accepting: number }[];
+  const topRows = (await sql.query(
+    `SELECT ${ALL_COLS} FROM dentists ${where} AND review_count > 0 ORDER BY rating DESC, review_count DESC, id LIMIT 1`,
+    params
+  )) as Row[];
+  return {
+    acceptingCount: countRows[0]?.accepting ?? 0,
+    topRated: topRows[0] ? rowToDentist(topRows[0]) : null,
+  };
+}
+
 // All raw stored spellings of the canonical city a name/slug refers to,
 // or undefined when the data holds no city in that group.
 async function getCityVariants(stateCode: string, city: string): Promise<string[] | undefined> {
