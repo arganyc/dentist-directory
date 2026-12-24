@@ -111,6 +111,11 @@ export type SpecialtyPageStats = {
   topRated: { name: string; rating: number; reviewCount: number } | null;
 };
 
+/** "a periodontist" / "an orthodontist" — for the FAQ templates. */
+function indefiniteArticle(noun: string): string {
+  return /^[aeiou]/i.test(noun) ? "an" : "a";
+}
+
 function labelLower(label: string): string {
   // Practitioner labels are common nouns ("Pediatric Dentists",
   // "Oral Surgeons"), so mid-sentence they lowercase in full.
@@ -175,7 +180,7 @@ export function specialtyFaqs(
           : `None of the ${label} listed in ${city} are currently marked as accepting new patients. Markings change as practices update their listings, so it is still worth calling a practice directly to ask.`,
     },
     {
-      question: `How do I choose a ${def.singular.toLowerCase()} in ${city}?`,
+      question: `How do I choose ${indefiniteArticle(def.singular)} ${def.singular.toLowerCase()} in ${city}?`,
       answer: `Start with the listings on this page and compare practice location, the contact details shown, and anything the practice has added to its profile. Then call the office, describe the treatment you need, and ask whether they handle cases like yours and when they could see you.`,
     },
   ];
@@ -186,7 +191,7 @@ export function specialtyFaqs(
     });
   }
   faqs.push({
-    question: `I am a ${def.singular.toLowerCase()} in ${city}. How do I claim my listing?`,
+    question: `I am ${indefiniteArticle(def.singular)} ${def.singular.toLowerCase()} in ${city}. How do I claim my listing?`,
     answer: `Use the claim form linked from your listing on this page. US Dentists Directory verifies the request before updating practice information. Claiming and verifying your listing lets you make sure your address and phone number are shown accurately to ${city} patients.`,
   });
   return faqs;
