@@ -73,6 +73,34 @@ export function proxy(request: NextRequest) {
       internalUrl.pathname = `/dentists/state/${canonicalStateSlug}/${canonicalCitySlug}`;
       return NextResponse.rewrite(internalUrl);
     }
+
+    // WP-4: specialty x city pages (/dentists/[state]/[city]/[specialty])
+    // follow the same canonicalisation as the city pages — non-canonical
+    // segments 308 to the canonical path, canonical paths rewrite to the
+    // internal state route. Whether the combination itself exists (known
+    // specialty, canonical city, launch metro, depth gate) is the page's
+    // decision, not the proxy's.
+    if (pathSegments.length === 4) {
+      const citySegment = pathSegments[2];
+      const specialtySegment = pathSegments[3];
+      const canonicalCitySlug = slugify(citySegment);
+      const canonicalSpecialtySlug = slugify(specialtySegment);
+      if (
+        stateSegment !== canonicalStateSlug ||
+        citySegment !== canonicalCitySlug ||
+        specialtySegment !== canonicalSpecialtySlug
+      ) {
+        const dest = new URL(
+          `/dentists/${canonicalStateSlug}/${canonicalCitySlug}/${canonicalSpecialtySlug}`,
+          request.url
+        );
+        if (searchParams.has("page")) dest.searchParams.set("page", searchParams.get("page") ?? "1");
+        return NextResponse.redirect(dest, 308);
+      }
+      const internalUrl = url.clone();
+      internalUrl.pathname = `/dentists/state/${canonicalStateSlug}/${canonicalCitySlug}/${canonicalSpecialtySlug}`;
+      return NextResponse.rewrite(internalUrl);
+    }
   }
 
   return NextResponse.next();

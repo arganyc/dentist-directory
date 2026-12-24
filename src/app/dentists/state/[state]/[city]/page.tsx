@@ -5,7 +5,19 @@ import Filters from "@/components/Filters";
 import Pagination from "@/components/Pagination";
 import { slugify, stateNameByCode, US_STATES } from "@/lib/dentists";
 import { findCityBySlug } from "@/lib/city-normalization";
-import { getCanonicalCitiesForState, searchDentists } from "@/lib/dentists-data";
+import {
+  getCanonicalCitiesForState,
+  getCanonicalSpecialtyCounts,
+  searchDentists,
+} from "@/lib/dentists-data";
+import {
+  findSpecialtyByValue,
+  GENERAL_DENTISTRY,
+  isSpecialtyLaunchMetro,
+  SPECIALTY_DEFS,
+  SPECIALTY_MIN_LISTINGS,
+  specialtyPagePath,
+} from "@/lib/specialties";
 import { getCityContent } from "@/lib/city-content";
 import {
   cityBreadcrumbJsonLd,
@@ -136,6 +148,41 @@ export default async function CityDentistsPage(props: PageProps<"/dentists/state
   const stateName = stateNameByCode(stateCode);
   const content = getCityContent(slugify(stateName), slugify(desiredCity));
 
+  // WP-4: link down to this city's specialty pages that cleared the
+  // launch gates (WP-4 launch metro + the depth gate), in registry
+  // order. General Dentistry is skipped — its intent is this city page
+  // itself. Non-launch metros render no section and pay no query.
+  let specialtyLinks: { label: string; href: string; total: number }[] = [];
+  if (group && isSpecialtyLaunchMetro(stateCode, group.canonicalSlug)) {
+    try {
+      const counts = await getCanonicalSpecialtyCounts();
+      specialtyLinks = counts
+        .filter(
+          (c) =>
+            c.stateCode === stateCode &&
+            c.city.mergeKey === group.mergeKey &&
+            c.total >= SPECIALTY_MIN_LISTINGS &&
+            c.specialty !== GENERAL_DENTISTRY.value
+        )
+        .map((c) => {
+          const def = findSpecialtyByValue(c.specialty);
+          return def
+            ? {
+                label: def.label,
+                href: specialtyPagePath(stateCode, desiredCity, def.value),
+                total: c.total,
+                order: SPECIALTY_DEFS.indexOf(def),
+              }
+            : null;
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null)
+        .sort((a, b) => a.order - b.order)
+        .map(({ label, href, total }) => ({ label, href, total }));
+    } catch {
+      specialtyLinks = [];
+    }
+  }
+
   const jsonLd: Record<string, unknown>[] = [
     cityBreadcrumbJsonLd({ stateCode, city: desiredCity }),
   ];
@@ -216,6 +263,27 @@ export default async function CityDentistsPage(props: PageProps<"/dentists/state
           )}
         </main>
       </div>
+
+      {specialtyLinks.length > 0 && (
+        <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
+          <section className="rounded-xl border border-blue-100 bg-white p-6 shadow-sm">
+            <h2 className="text-2xl font-bold text-slate-900">
+              Dentist specialties in {desiredCity}
+            </h2>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {specialtyLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-800 hover:bg-blue-100"
+                >
+                  {link.label} ({link.total.toLocaleString()})
+                </Link>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
 
       {content && (
         <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">

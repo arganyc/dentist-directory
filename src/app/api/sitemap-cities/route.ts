@@ -1,8 +1,15 @@
 import { NextResponse } from 'next/server'
 import { slugify, stateNameByCode, US_STATES } from '@/lib/dentists'
-import { getCanonicalCityCounts } from '@/lib/dentists-data'
+import { getCanonicalCityCounts, getCanonicalSpecialtyCounts } from '@/lib/dentists-data'
 import { SITE_LAST_UPDATED } from '@/lib/site-dates'
 import { cityContentLastModified } from '@/lib/city-content'
+import {
+  findSpecialtyByValue,
+  GENERAL_DENTISTRY,
+  isSpecialtyLaunchMetro,
+  SPECIALTY_MIN_LISTINGS,
+  specialtyPagePath,
+} from '@/lib/specialties'
 
 // WP-1: city listing pages were missing from every sitemap. This route
 // lists canonical city pages with at least MIN_LISTINGS dentist listings.
@@ -22,7 +29,7 @@ export async function GET() {
   const knownCodes = new Set(US_STATES.map((s) => s.code))
   const entries = await getCanonicalCityCounts()
 
-  const urls: { loc: string; lastmod: string }[] = []
+  const urls: { loc: string; lastmod: string; priority: string }[] = []
   for (const { stateCode, city } of entries) {
     // Skip territory/unlisted state codes, matching getDirectoryCoverage.
     if (!knownCodes.has(stateCode)) continue
@@ -35,7 +42,31 @@ export async function GET() {
       // directory-wide content/template stamp from @/lib/site-dates. The
       // dentists table carries no per-record timestamp to derive from.
       lastmod: cityContentLastModified(stateSlug, city.canonicalSlug) ?? SITE_LAST_UPDATED,
+      priority: '0.8',
     })
+  }
+
+  // WP-4: specialty x city pages that clear both launch gates (WP-4
+  // launch metro + the depth gate) join the same sitemap. The pages are
+  // data-driven with no authored per-page date, so they take the
+  // directory-wide stamp, like non-hub cities. General Dentistry is
+  // excluded: its URL redirects to the city page.
+  try {
+    const specialtyCounts = await getCanonicalSpecialtyCounts()
+    for (const entry of specialtyCounts) {
+      if (!knownCodes.has(entry.stateCode)) continue
+      if (entry.total < SPECIALTY_MIN_LISTINGS) continue
+      if (!isSpecialtyLaunchMetro(entry.stateCode, entry.city.canonicalSlug)) continue
+      const def = findSpecialtyByValue(entry.specialty)
+      if (!def || def.value === GENERAL_DENTISTRY.value) continue
+      urls.push({
+        loc: `${base}${specialtyPagePath(entry.stateCode, entry.city.displayName, def.value)}`,
+        lastmod: SITE_LAST_UPDATED,
+        priority: '0.7',
+      })
+    }
+  } catch {
+    // City URLs still emit if the specialty count query fails.
   }
   urls.sort((a, b) => a.loc.localeCompare(b.loc))
 
@@ -47,7 +78,7 @@ ${urls
     <loc>${u.loc}</loc>
     <lastmod>${u.lastmod}</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>${u.priority}</priority>
   </url>`
   )
   .join('\n')}
