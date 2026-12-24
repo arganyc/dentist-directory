@@ -4,7 +4,8 @@ import Rating from "@/components/Rating";
 import GoogleReviews from "@/components/GoogleReviews";
 import { GOOGLE_REVIEW_LISTINGS } from "@/lib/google-reviews";
 import { stateNameByCode, type Dentist } from "@/lib/dentists";
-import { getDentistBySlug, getProfileLocalContext, searchDentists } from "@/lib/dentists-data";
+import { getDentistBySlug, getDentistServices, getProfileLocalContext, searchDentists } from "@/lib/dentists-data";
+import { serviceLabels } from "@/lib/services";
 import { cityFaqJsonLd, cityPagePath, profileBreadcrumbJsonLd, statePagePath } from "@/lib/city-seo";
 import {
   isPilotProfileState,
@@ -157,6 +158,13 @@ export default async function DentistProfile(props: PageProps<"/dentists/[slug]"
     localContext && pilotProfileCity(d.address.stateCode, localContext.canonicalCitySlug)
       ? localContext
       : null;
+  // WP-5: services the practice selected when it claimed its listing
+  // (see @/lib/services). Only claimed profiles can have services —
+  // the selection is the practice's own statement — and until the
+  // WP-5 migration adds the dentists.services column the lookup
+  // degrades to an empty list, leaving every profile unchanged.
+  const claimedServiceLabels =
+    d.isClaimed && !d.isTest ? serviceLabels(await getDentistServices(d.id)) : [];
   const enrichmentLines = enrichment ? profileLocalContextLines(d, enrichment) : [];
   const faqs = enrichment ? profileFaqs(d, enrichment) : [];
   const faqJsonLd = !d.isTest && faqs.length > 0 ? cityFaqJsonLd(faqs) : null;
@@ -296,6 +304,25 @@ export default async function DentistProfile(props: PageProps<"/dentists/[slug]"
                 </div>
               </div>
             </section>
+
+            {claimedServiceLabels.length > 0 && (
+              <section className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-blue-100">
+                <h2 className="text-xl font-bold text-slate-900">Services offered</h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  Selected by the practice when it claimed this listing.
+                </p>
+                <ul className="mt-4 flex flex-wrap gap-2">
+                  {claimedServiceLabels.map((label) => (
+                    <li
+                      key={label}
+                      className="rounded-full bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-800 ring-1 ring-blue-100"
+                    >
+                      {label}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
             {enrichment && enrichmentLines.length > 0 && (
               <section className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-blue-100">

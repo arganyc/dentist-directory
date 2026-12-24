@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { slugify, stateNameByCode, US_STATES } from '@/lib/dentists'
-import { getCanonicalCityCounts, getCanonicalSpecialtyCounts } from '@/lib/dentists-data'
+import { getCanonicalCityCounts, getCanonicalServiceCounts, getCanonicalSpecialtyCounts } from '@/lib/dentists-data'
 import { SITE_LAST_UPDATED } from '@/lib/site-dates'
 import { cityContentLastModified } from '@/lib/city-content'
 import {
@@ -10,6 +10,7 @@ import {
   SPECIALTY_MIN_LISTINGS,
   specialtyPagePath,
 } from '@/lib/specialties'
+import { findServiceBySlug, SERVICE_MIN_LISTINGS, servicePagePath } from '@/lib/services'
 
 // WP-1: city listing pages were missing from every sitemap. This route
 // lists canonical city pages with at least MIN_LISTINGS dentist listings.
@@ -67,6 +68,29 @@ export async function GET() {
     }
   } catch {
     // City URLs still emit if the specialty count query fails.
+  }
+
+  // WP-5: service x city pages join the sitemap once a combination
+  // clears the claimed-count gate (SERVICE_MIN_LISTINGS claimed
+  // listings in the canonical city that selected the service). The
+  // counts query degrades to empty until the WP-5 migration adds
+  // dentists.services, and the claimed-with-services set starts at
+  // zero, so at WP-5 launch this block adds no URLs — by design.
+  try {
+    const serviceCounts = await getCanonicalServiceCounts()
+    for (const entry of serviceCounts) {
+      if (!knownCodes.has(entry.stateCode)) continue
+      if (entry.total < SERVICE_MIN_LISTINGS) continue
+      const def = findServiceBySlug(entry.serviceSlug)
+      if (!def) continue
+      urls.push({
+        loc: `${base}${servicePagePath(entry.stateCode, entry.city.displayName, def.slug)}`,
+        lastmod: SITE_LAST_UPDATED,
+        priority: '0.7',
+      })
+    }
+  } catch {
+    // City and specialty URLs still emit if the service count query fails.
   }
   urls.sort((a, b) => a.loc.localeCompare(b.loc))
 
