@@ -1,5 +1,11 @@
 import "server-only";
 import { normalizeDentistSearchQuery, type Dentist, US_STATES } from "./dentists";
+import {
+  cityMergeKey,
+  groupCityRows,
+  type CanonicalCity,
+  type CityRow,
+} from "./city-normalization";
 import { getSql } from "./db";
 import {
   DENTIST_PROFILE_COLS as ALL_COLS,
@@ -45,16 +51,67 @@ export async function getCountsByState(): Promise<{ code: string; name: string; 
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export async function getCitiesForState(stateCode: string): Promise<string[]> {
-  if (!stateCode) return [];
+// Raw (city, count) rows for one state, the input to city normalisation.
+// WP-2: city lists are grouped into canonical cities (see
+// ./city-normalization) so spelling variants of one city surface as a
+// single city everywhere the directory lists or matches cities.
+async function getCityRowsForState(stateCode: string): Promise<CityRow[]> {
   const sql = getSql();
   const rows = (await sql`
-    SELECT DISTINCT city
+    SELECT city, COUNT(*)::int AS total
     FROM dentists
     WHERE state_code = ${stateCode.toUpperCase()} AND city <> '' AND is_test = FALSE
-    ORDER BY city
-  `) as { city: string }[];
-  return rows.map((r) => r.city);
+    GROUP BY city
+  `) as CityRow[];
+  return rows;
+}
+
+export async function getCanonicalCitiesForState(stateCode: string): Promise<CanonicalCity[]> {
+  if (!stateCode) return [];
+  return groupCityRows(stateCode.toUpperCase(), await getCityRowsForState(stateCode));
+}
+
+export async function getCitiesForState(stateCode: string): Promise<string[]> {
+  const cities = await getCanonicalCitiesForState(stateCode);
+  return cities.map((c) => c.displayName).sort((a, b) => a.localeCompare(b));
+}
+
+// Every canonical city in every state with its summed listing count.
+// Used by sitemap-cities so the sitemap lists canonical city pages only,
+// with the >= threshold applied to the merged count.
+export async function getCanonicalCityCounts(): Promise<{ stateCode: string; city: CanonicalCity }[]> {
+  const sql = getSql();
+  const rows = (await sql`
+    SELECT state_code, city, COUNT(*)::int AS total
+    FROM dentists
+    WHERE is_test = FALSE AND city <> ''
+    GROUP BY state_code, city
+  `) as { state_code: string; city: string; total: number }[];
+  const byState = new Map<string, CityRow[]>();
+  for (const row of rows) {
+    const entry: CityRow = { city: row.city, total: row.total };
+    const bucket = byState.get(row.state_code);
+    if (bucket) bucket.push(entry);
+    else byState.set(row.state_code, [entry]);
+  }
+  const out: { stateCode: string; city: CanonicalCity }[] = [];
+  for (const [stateCode, stateRows] of byState) {
+    for (const city of groupCityRows(stateCode, stateRows)) {
+      out.push({ stateCode, city });
+    }
+  }
+  return out;
+}
+
+// All raw stored spellings of the canonical city a name/slug refers to,
+// or undefined when the data holds no city in that group.
+async function getCityVariants(stateCode: string, city: string): Promise<string[] | undefined> {
+  const rows = await getCityRowsForState(stateCode);
+  const mergeKey = cityMergeKey(stateCode, city);
+  const variants = rows
+    .filter((r) => cityMergeKey(stateCode, r.city) === mergeKey)
+    .map((r) => r.city);
+  return variants.length > 0 ? variants : undefined;
 }
 
 export async function getDentistById(npi: string): Promise<Dentist | undefined> {
@@ -98,8 +155,20 @@ export async function searchDentists(opts: SearchOpts): Promise<SearchResult> {
     params.push(opts.state.toUpperCase());
   }
   if (opts.city) {
-    conditions.push(`LOWER(city) = $${idx++}`);
-    params.push(opts.city.toLowerCase());
+    // WP-2: a city filter matches the whole canonical city — every raw
+    // spelling variant stored for it — so a merged city page shows all of
+    // the city's listings, not just the ones under one spelling. Variant
+    // expansion is per state (merge keys are per state); without a state,
+    // keep the exact match the search page has always used.
+    const variants = opts.state ? await getCityVariants(opts.state, opts.city) : undefined;
+    if (variants && variants.length > 0) {
+      const placeholders = variants.map(() => `$${idx++}`).join(", ");
+      conditions.push(`LOWER(city) IN (${placeholders})`);
+      params.push(...variants.map((v) => v.toLowerCase()));
+    } else {
+      conditions.push(`LOWER(city) = $${idx++}`);
+      params.push(opts.city.toLowerCase());
+    }
   }
   if (opts.specialty) {
     conditions.push(`specialty = $${idx++}`);
