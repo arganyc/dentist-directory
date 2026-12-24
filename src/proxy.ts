@@ -6,6 +6,9 @@ import {
   stateSlugFromDentistsCode,
 } from "./lib/dentists-route-resolution";
 
+// WP-2: every redirect below is a permanent canonicalisation (legacy
+// query URLs and non-canonical state/city slugs -> the canonical path),
+// so they answer 308 instead of NextResponse.redirect's default 307.
 export function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   const { pathname, searchParams } = url;
@@ -24,13 +27,13 @@ export function proxy(request: NextRequest) {
       if (searchParams.has("page")) {
         dest.searchParams.set("page", searchParams.get("page") ?? "1");
       }
-      return NextResponse.redirect(dest);
+      return NextResponse.redirect(dest, 308);
     }
     const dest = new URL(`/dentists/${stateSlug}`, request.url);
     if (searchParams.has("page")) {
       dest.searchParams.set("page", searchParams.get("page") ?? "1");
     }
-    return NextResponse.redirect(dest);
+    return NextResponse.redirect(dest, 308);
   }
 
   if (pathSegments[0] === "dentists" && pathSegments.length >= 2) {
@@ -50,7 +53,7 @@ export function proxy(request: NextRequest) {
         const citySlug = slugify(cityQuery);
         const dest = new URL(`/dentists/${canonicalStateSlug}/${citySlug}`, request.url);
         if (searchParams.has("page")) dest.searchParams.set("page", searchParams.get("page") ?? "1");
-        return NextResponse.redirect(dest);
+        return NextResponse.redirect(dest, 308);
       }
 
       const internalUrl = url.clone();
@@ -64,7 +67,7 @@ export function proxy(request: NextRequest) {
       if (stateSegment !== canonicalStateSlug || citySegment !== canonicalCitySlug) {
         const dest = new URL(`/dentists/${canonicalStateSlug}/${canonicalCitySlug}`, request.url);
         if (searchParams.has("page")) dest.searchParams.set("page", searchParams.get("page") ?? "1");
-        return NextResponse.redirect(dest);
+        return NextResponse.redirect(dest, 308);
       }
       const internalUrl = url.clone();
       internalUrl.pathname = `/dentists/state/${canonicalStateSlug}/${canonicalCitySlug}`;

@@ -82,6 +82,11 @@ export async function generateMetadata(props: PageProps<"/dentists/[slug]">) {
   return {
     title: `${d.name}${d.credentials ? `, ${d.credentials}` : ""} — ${d.specialty} in ${d.address.city}, ${d.address.stateCode}`,
     description: desc,
+    // WP-2: profiles previously shipped no canonical tag at all. The
+    // self-referencing canonical matches the profile's JSON-LD @id/url.
+    alternates: {
+      canonical: `${SITE_URL}/dentists/${d.slug}`,
+    },
     robots: d.isTest ? { index: false, follow: false } : undefined,
     openGraph: {
       title: `${d.name} — ${d.specialty}`,

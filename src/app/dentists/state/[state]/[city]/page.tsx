@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { notFound, permanentRedirect } from "next/navigation";
 import DentistCard from "@/components/DentistCard";
 import Filters from "@/components/Filters";
 import Pagination from "@/components/Pagination";
 import { slugify, stateNameByCode, US_STATES } from "@/lib/dentists";
-import { getCitiesForState, searchDentists } from "@/lib/dentists-data";
+import { findCityBySlug } from "@/lib/city-normalization";
+import { getCanonicalCitiesForState, searchDentists } from "@/lib/dentists-data";
 import { getCityContent } from "@/lib/city-content";
 import {
   cityBreadcrumbJsonLd,
@@ -52,7 +54,20 @@ export async function generateMetadata(props: PageProps<"/dentists/state/[state]
   const stateParam = params.state ?? "";
   const cityParam = params.city ?? "";
   const stateCode = codeFromParam(stateParam) ?? stateParam.toUpperCase();
-  const cityName = slugToCity(cityParam);
+  // WP-2: metadata names the canonical city, and the canonical URL is the
+  // canonical city page even when the request used a variant slug (the
+  // page itself permanent-redirects those to the canonical URL).
+  let canonicalSlug = cityParam;
+  let cityName = slugToCity(cityParam);
+  try {
+    const group = findCityBySlug(stateCode, await getCanonicalCitiesForState(stateCode), cityParam);
+    if (group) {
+      canonicalSlug = group.canonicalSlug;
+      cityName = group.displayName;
+    }
+  } catch {
+    // Fall back to the slug-derived name and URL, as before WP-2.
+  }
   const content = getCityContent(slugify(stateNameByCode(stateCode)), slugify(cityName));
   let description = content?.metaDescription;
   if (!description) {
@@ -69,7 +84,7 @@ export async function generateMetadata(props: PageProps<"/dentists/state/[state]
     title: `Find a Dentist in ${cityName}, ${stateCode} | USDentistsDirectory`,
     description,
     alternates: {
-      canonical: `/dentists/${stateParam}/${cityParam}`,
+      canonical: `/dentists/${stateParam}/${canonicalSlug}`,
     },
   };
 }
@@ -82,22 +97,38 @@ export default async function CityDentistsPage(props: PageProps<"/dentists/state
   const pageParam = parseInt(pickString(searchParams?.page), 10);
   const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
   const stateCode = codeFromParam(stateParam) ?? stateParam.toUpperCase();
-  const cities = await getCitiesForState(stateCode);
-  const desiredCity = (() => {
-    const candidate = slugToCity(cityParam);
-    const found = cities.find((c) => c.toLowerCase() === candidate.toLowerCase());
-    return found ?? candidate;
-  })();
+  // WP-2: resolve the requested slug to its canonical city group. A
+  // variant slug (a misspelling, truncation or alternate spelling of the
+  // city) permanent-redirects to the canonical city page; the canonical
+  // page then serves every listing stored under any of the group's raw
+  // spellings via searchDentists' variant expansion.
+  const canonicalCities = await getCanonicalCitiesForState(stateCode);
+  const group = findCityBySlug(stateCode, canonicalCities, cityParam);
+  if (group && group.canonicalSlug !== cityParam) {
+    const dest = new URLSearchParams();
+    if (page > 1) dest.set("page", String(page));
+    const query = dest.toString();
+    permanentRedirect(`/dentists/${stateParam}/${group.canonicalSlug}${query ? `?${query}` : ""}`);
+  }
+  const desiredCity = group?.displayName ?? slugToCity(cityParam);
+  const availableCities = canonicalCities
+    .map((c) => c.displayName)
+    .sort((a, b) => a.localeCompare(b));
 
-  const [{ results, total, totalPages, page: currentPage }, availableCities] = await Promise.all([
-    searchDentists({
-      state: stateCode,
-      city: desiredCity,
-      page,
-      perPage: PER_PAGE,
-    }),
-    getCitiesForState(stateCode),
-  ]);
+  const { results, total, totalPages, page: currentPage } = await searchDentists({
+    state: stateCode,
+    city: desiredCity,
+    page,
+    perPage: PER_PAGE,
+  });
+
+  // WP-2: a city URL with no listings at all is a junk or mistyped URL,
+  // not a page — 404 it instead of serving an empty, indexable listing.
+  // (Filtered or out-of-range views of a real city keep total > 0 and are
+  // unaffected.)
+  if (total === 0) {
+    notFound();
+  }
 
   const startIndex = total === 0 ? 0 : (currentPage - 1) * PER_PAGE + 1;
   const endIndex = Math.min(currentPage * PER_PAGE, total);
