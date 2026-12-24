@@ -8,6 +8,7 @@ import {
   type CityRow,
 } from "./city-normalization";
 import { getSql } from "./db";
+import { SERVICE_DEFS, findServiceBySlug } from "./services";
 import {
   DENTIST_PROFILE_COLS as ALL_COLS,
   getDentistByIdWithSql,
@@ -379,6 +380,208 @@ export async function getProfileLocalContext(d: Dentist): Promise<ProfileLocalCo
     otherCities,
     sameSpecialtyElsewhere,
   };
+}
+
+/**
+ * WP-5: services data (see ./services for the taxonomy and the claim
+ * flow that produces it). Services live in a `services text[]` column
+ * on dentists, added by the WP-5 migration in scripts/migrate.ts.
+ * Until that migration is run against the live database the column
+ * does not exist and every query below fails — each function catches
+ * that and degrades to "no services data", so profiles, service
+ * pages and the sitemap render exactly as they did before WP-5.
+ * Stored values are validated back against the taxonomy on read, so
+ * a stray string in the column can never surface on the site.
+ */
+function normalizeServiceSlugs(raw: unknown): string[] {
+  let values: unknown[] = [];
+  if (Array.isArray(raw)) {
+    values = raw;
+  } else if (typeof raw === "string") {
+    // Defensive fallback if a driver ever returns the Postgres array
+    // literal form ("{a,b}") instead of a JS array.
+    values = raw
+      .replace(/^\{|\}$/g, "")
+      .split(",")
+      .map((s) => s.trim().replace(/^"|"$/g, ""))
+      .filter(Boolean);
+  }
+  const wanted = new Set(
+    values.filter((v): v is string => typeof v === "string")
+  );
+  return SERVICE_DEFS.filter((d) => wanted.has(d.slug)).map((d) => d.slug);
+}
+
+/** The services recorded on one dentist record (taxonomy slugs). */
+export async function getDentistServices(dentistId: string): Promise<string[]> {
+  try {
+    const sql = getSql();
+    const rows = (await sql.query(`SELECT services FROM dentists WHERE id = $1 LIMIT 1`, [
+      dentistId,
+    ])) as { services: unknown }[];
+    return rows[0] ? normalizeServiceSlugs(rows[0].services) : [];
+  } catch {
+    return [];
+  }
+}
+
+export type ServiceCityCount = {
+  stateCode: string;
+  city: CanonicalCity;
+  serviceSlug: string;
+  total: number;
+};
+
+/**
+ * WP-5: counts of CLAIMED listings per (canonical city, service),
+ * from one GROUP BY over the dentists table with the services array
+ * unnested. Raw city rows are grouped with the same WP-2 normaliser
+ * as the specialty counts, so a service count is the merged
+ * canonical-city count. Used by the service x city pages (sibling
+ * links) and sitemap-cities (which combinations clear the gate).
+ */
+export async function getCanonicalServiceCounts(): Promise<ServiceCityCount[]> {
+  try {
+    const sql = getSql();
+    const rows = (await sql`
+      SELECT state_code, city, unnest(services) AS service_slug, COUNT(*)::int AS total
+      FROM dentists
+      WHERE is_test = FALSE AND is_claimed = TRUE AND city <> ''
+        AND services IS NOT NULL AND cardinality(services) > 0
+      GROUP BY state_code, city, service_slug
+    `) as { state_code: string; city: string; service_slug: string; total: number }[];
+    const buckets = new Map<string, { stateCode: string; serviceSlug: string; rows: CityRow[] }>();
+    for (const row of rows) {
+      if (!findServiceBySlug(row.service_slug)) continue;
+      const key = `${row.state_code}::${row.service_slug}`;
+      let bucket = buckets.get(key);
+      if (!bucket) {
+        bucket = { stateCode: row.state_code, serviceSlug: row.service_slug, rows: [] };
+        buckets.set(key, bucket);
+      }
+      bucket.rows.push({ city: row.city, total: row.total });
+    }
+    const out: ServiceCityCount[] = [];
+    for (const bucket of buckets.values()) {
+      for (const city of groupCityRows(bucket.stateCode, bucket.rows)) {
+        out.push({ stateCode: bucket.stateCode, city, serviceSlug: bucket.serviceSlug, total: city.total });
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+// Shared WHERE builder for the two service x city queries below: the
+// claimed listings in one canonical city (WP-2 variant expansion,
+// exactly as searchDentists / getSpecialtyCityStats match cities)
+// whose services include the given taxonomy slug.
+function serviceCityWhere(
+  stateCode: string,
+  variants: string[] | undefined,
+  city: string,
+  serviceSlug: string
+): { where: string; params: (string | boolean)[] } {
+  const conditions: string[] = ["is_test = FALSE", "is_claimed = TRUE", "state_code = $1"];
+  const params: (string | boolean)[] = [stateCode.toUpperCase()];
+  let idx = 2;
+  if (variants && variants.length > 0) {
+    const placeholders = variants.map(() => `$${idx++}`).join(", ");
+    conditions.push(`LOWER(city) IN (${placeholders})`);
+    params.push(...variants.map((v) => v.toLowerCase()));
+  } else {
+    conditions.push(`LOWER(city) = $${idx++}`);
+    params.push(city.toLowerCase());
+  }
+  conditions.push(`$${idx++} = ANY(services)`);
+  params.push(serviceSlug);
+  return { where: `WHERE ${conditions.join(" AND ")}`, params };
+}
+
+export type ServiceCityListings = {
+  results: Dentist[];
+  total: number;
+  page: number;
+  perPage: number;
+  totalPages: number;
+};
+
+/** The claimed listings behind one service x city page, paginated. */
+export async function getServiceCityListings(
+  stateCode: string,
+  city: string,
+  serviceSlug: string,
+  page = 1,
+  perPage = 20
+): Promise<ServiceCityListings> {
+  const safePage = Math.max(1, Math.floor(page));
+  const safePerPage = Math.min(100, Math.max(1, Math.floor(perPage)));
+  const empty: ServiceCityListings = {
+    results: [],
+    total: 0,
+    page: safePage,
+    perPage: safePerPage,
+    totalPages: 1,
+  };
+  try {
+    const variants = await getCityVariants(stateCode, city);
+    const { where, params } = serviceCityWhere(stateCode, variants, city, serviceSlug);
+    const sql = getSql();
+    const countRows = (await sql.query(
+      `SELECT COUNT(*)::int AS n FROM dentists ${where}`,
+      params
+    )) as { n: number }[];
+    const total = countRows[0]?.n ?? 0;
+    if (total === 0) return empty;
+    const totalPages = Math.max(1, Math.ceil(total / safePerPage));
+    const offset = (safePage - 1) * safePerPage;
+    const dataRows = (await sql.query(
+      `SELECT ${ALL_COLS} FROM dentists ${where} ORDER BY id LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+      [...params, safePerPage, offset]
+    )) as Row[];
+    return {
+      results: dataRows.map(rowToDentist),
+      total,
+      page: safePage,
+      perPage: safePerPage,
+      totalPages,
+    };
+  } catch {
+    return empty;
+  }
+}
+
+export type ServiceCityStatsData = {
+  acceptingCount: number;
+  topRated: Dentist | null;
+};
+
+/** The facts a service x city page prints about its own list. */
+export async function getServiceCityStats(
+  stateCode: string,
+  city: string,
+  serviceSlug: string
+): Promise<ServiceCityStatsData> {
+  try {
+    const variants = await getCityVariants(stateCode, city);
+    const { where, params } = serviceCityWhere(stateCode, variants, city, serviceSlug);
+    const sql = getSql();
+    const countRows = (await sql.query(
+      `SELECT COUNT(*) FILTER (WHERE accepting_new_patients)::int AS accepting FROM dentists ${where}`,
+      params
+    )) as { accepting: number }[];
+    const topRows = (await sql.query(
+      `SELECT ${ALL_COLS} FROM dentists ${where} AND review_count > 0 ORDER BY rating DESC, review_count DESC, id LIMIT 1`,
+      params
+    )) as Row[];
+    return {
+      acceptingCount: countRows[0]?.accepting ?? 0,
+      topRated: topRows[0] ? rowToDentist(topRows[0]) : null,
+    };
+  } catch {
+    return { acceptingCount: 0, topRated: null };
+  }
 }
 
 export type CityCount = { city: string; stateCode: string; total: number };

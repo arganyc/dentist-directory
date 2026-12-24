@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { trackClaimLead, trackClaimStart } from "./ClaimTracking";
+import { SERVICE_DEFS } from "@/lib/services";
 
 type Status = "idle" | "submitting" | "success" | "error";
 
@@ -52,6 +53,18 @@ export default function ClaimForm({
   const [acceptingNewPatients, setAcceptingNewPatients] = useState(true);
   const [testimonialPermission, setTestimonialPermission] = useState(false);
   const [consent, setConsent] = useState(false);
+  // WP-5: services the practice offers, from the taxonomy in
+  // @/lib/services. Optional, and deliberately NOT pre-checked from
+  // the listing's stored specialty: the specialty is a directory
+  // label, not the practice's own statement of what it offers, so
+  // only selections the claimant makes here become services data.
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
+
+  function toggleService(slug: string, checked: boolean) {
+    setSelectedServices((prev) =>
+      checked ? [...prev, slug] : prev.filter((s) => s !== slug)
+    );
+  }
 
   function setField(name: keyof typeof values, value: string) {
     setValues((prev) => ({ ...prev, [name]: value }));
@@ -96,6 +109,7 @@ export default function ClaimForm({
       website: values.website || "",
       message: values.message || "",
       acceptingNewPatients,
+      services: selectedServices,
       testimonialAuthor: values.testimonialAuthor || "",
       testimonialText: values.testimonialText || "",
       testimonialSource: values.testimonialSource || "",
@@ -331,6 +345,33 @@ export default function ClaimForm({
             className="mt-1.5 block w-full rounded-md border border-blue-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
           />
         </div>
+
+        <fieldset className="space-y-3 rounded-md border border-blue-100 p-4">
+          <legend className="px-1 text-sm font-semibold text-slate-800">Services your practice offers (optional)</legend>
+          <p className="text-xs text-slate-600">
+            Select everything your practice offers. The services you choose appear on your claimed
+            profile, and they help patients searching for those treatments find your practice.
+            You can leave this blank and add services later.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {SERVICE_DEFS.map((service) => (
+              <label
+                key={service.slug}
+                className="flex items-start gap-2 rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700 ring-1 ring-blue-100"
+              >
+                <input
+                  type="checkbox"
+                  name="services"
+                  value={service.slug}
+                  checked={selectedServices.includes(service.slug)}
+                  onChange={(e) => toggleService(service.slug, e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-blue-300 text-blue-600 focus:ring-blue-500"
+                />
+                <span>{service.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
         <fieldset className="space-y-4 rounded-md border border-blue-100 p-4">
           <legend className="px-1 text-sm font-semibold text-slate-800">Website testimonial (optional)</legend>

@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { getSql } from "@/lib/db";
 import { parseClaimUtms } from "@/lib/claim-utm";
 import { claimExtrasNotes } from "@/lib/claim-extras";
+import { parseClaimServices } from "@/lib/services";
 import { generateAccessToken, TOOLS_ACCESS_COOKIE } from "@/lib/toolsAccess";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin@usdentistsdirectory.com";
@@ -194,6 +195,12 @@ export async function POST(req: NextRequest): Promise<Response> {
   } catch (error) {
     return badRequest(error instanceof Error ? error.message : "Invalid claim details");
   }
+  // WP-5: the services the practice selected, validated against the
+  // taxonomy in @/lib/services. claimExtrasNotes above has already
+  // validated the same field (it throws -> 400), so this cannot throw
+  // here; the slugs are needed separately for the structured writes
+  // after the insert.
+  const claimServices = parseClaimServices(obj.services);
   const storedMessage = [...campaignNotes, ...extraNotes, input.message || ""].filter(Boolean).join("\n\n");
   const storedInput = { ...input, message: storedMessage || undefined };
 
@@ -248,6 +255,38 @@ export async function POST(req: NextRequest): Promise<Response> {
       );
       if (listingSlug) {
         revalidatePath(`/dentists/${listingSlug}`);
+      }
+    }
+
+    // WP-5: structured services storage. The services columns are
+    // added by the WP-5 migration (see scripts/migrate.ts); until it
+    // is run against the live database these updates fail and are
+    // only logged — the claim itself still succeeds, because the
+    // selection is preserved in the claim's message note (claim-
+    // extras) and in the admin notification email, and can be copied
+    // onto the dentist record from either at approval time.
+    if (claimServices.length > 0) {
+      try {
+        await sql.query(`UPDATE claims SET services = $1 WHERE id = $2`, [
+          claimServices,
+          claimId,
+        ]);
+      } catch (err) {
+        console.warn("[claim] claims.services not stored (column missing?):", err);
+      }
+      // Demo listings auto-claim above; copy the services onto the
+      // demo dentist record too, so the full claim -> profile loop is
+      // exercisable on demo data. Real listings receive their
+      // services at manual approval, alongside is_claimed.
+      if (input.dentistId && listingIsTest) {
+        try {
+          await sql.query(
+            `UPDATE dentists SET services = $1 WHERE id = $2 AND is_test = TRUE`,
+            [claimServices, input.dentistId]
+          );
+        } catch (err) {
+          console.warn("[claim] dentists.services not stored (column missing?):", err);
+        }
       }
     }
   } catch (err) {

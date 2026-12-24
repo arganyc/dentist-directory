@@ -160,6 +160,68 @@ export function specialtyItemListJsonLd(args: {
   };
 }
 
+/**
+ * Generated meta description for a service x city page (WP-5). Kept
+ * at or under 160 characters, the site's blog convention. The count
+ * is the number of claimed listings that selected the service, and the
+ * copy says so — the page is not a census of every provider.
+ */
+export function serviceMetaDescription(
+  pageLabel: string,
+  city: string,
+  stateCode: string,
+  count?: number
+): string {
+  if (typeof count === "number" && count > 0) {
+    return `Compare ${count.toLocaleString()} claimed practices offering ${pageLabel.toLowerCase()} in ${city}, ${stateCode}. Browse addresses and phone numbers, or claim your listing free.`;
+  }
+  return `Find ${pageLabel.toLowerCase()} in ${city}, ${stateCode}. Browse claimed local listings with practice addresses and phone numbers, or claim your own listing free.`;
+}
+
+/** Home -> State -> City -> Service, for service x city pages (WP-5). */
+export function serviceBreadcrumbJsonLd(args: {
+  stateCode: string;
+  city: string;
+  pageLabel: string;
+}): Record<string, unknown> {
+  const stateName = stateNameByCode(args.stateCode);
+  return breadcrumbListJsonLd([
+    { name: "Home", path: "/" },
+    { name: `Dentists in ${stateName}`, path: statePagePath(args.stateCode) },
+    {
+      name: `Dentists in ${args.city}, ${args.stateCode}`,
+      path: cityPagePath(args.stateCode, args.city),
+    },
+    { name: `${args.pageLabel} in ${args.city}, ${args.stateCode}` },
+  ]);
+}
+
+/** ItemList of the dentist profiles shown on one service x city page. */
+export function serviceItemListJsonLd(args: {
+  stateCode: string;
+  city: string;
+  pageLabel: string;
+  path: string;
+  dentists: Dentist[];
+  total: number;
+  /** 1-based position of the first dentist on this page. */
+  startPosition: number;
+}): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: `${args.pageLabel} in ${args.city}, ${args.stateCode}`,
+    url: `${SITE_URL}${args.path}`,
+    numberOfItems: args.total,
+    itemListElement: args.dentists.map((d, index) => ({
+      "@type": "ListItem",
+      position: args.startPosition + index,
+      url: `${SITE_URL}/dentists/${d.slug}`,
+      name: d.practiceName || d.name,
+    })),
+  };
+}
+
 /** FAQPage schema for a city hub's authored FAQs. */
 export function cityFaqJsonLd(faqs: CityFaq[]): Record<string, unknown> {
   return {

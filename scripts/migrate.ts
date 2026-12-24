@@ -398,6 +398,18 @@ async function main(): Promise<void> {
   await sql`ALTER TABLE claims ADD COLUMN IF NOT EXISTS utm_campaign TEXT`;
   await sql`ALTER TABLE claims ADD COLUMN IF NOT EXISTS utm_content TEXT`;
   await sql`ALTER TABLE claims ADD COLUMN IF NOT EXISTS utm_term TEXT`;
+  // WP-5: services the practice selected in the claim form (taxonomy
+  // slugs from src/lib/services.ts). claims.services is written by the
+  // claim API after insert; dentists.services is copied from the
+  // approved claim at manual approval, alongside is_claimed, and is
+  // what claimed profiles display and service x city pages are built
+  // from. Apply these two statements (or run this migration) before
+  // relying on the structured columns — the app code degrades
+  // gracefully while they are missing: claim submissions still record
+  // the selection in the claim message note, and profiles/service
+  // pages simply show no services.
+  await sql`ALTER TABLE claims ADD COLUMN IF NOT EXISTS services TEXT[] NOT NULL DEFAULT '{}'`;
+  await sql`ALTER TABLE dentists ADD COLUMN IF NOT EXISTS services TEXT[] NOT NULL DEFAULT '{}'`;
 
   await sql`
     CREATE TABLE IF NOT EXISTS users (
